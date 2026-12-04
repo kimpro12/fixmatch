@@ -168,7 +168,15 @@ python scripts/evaluate.py --checkpoint outputs/<run>/checkpoint_best.pt
 
 # Chạy toàn bộ unit test và smoke test
 python -m pytest -q
+
+# Chạy Web Demo tương tác (Streamlit, chạy mượt trên CPU)
+streamlit run demo_app.py
 ```
+
+Web demo ([demo_app.py](demo_app.py)) gồm 3 tab phục vụ trình bày trực quan toàn quy trình:
+1. **Cơ chế FixMatch từng bước:** hiển thị `Ảnh gốc → Weak Aug → Strong Aug`, xác suất dự đoán và thanh kéo ngưỡng $\tau$ cập nhật trực tiếp `mask`, độ phủ và loss $L_u$.
+2. **So kè Supervised vs FixMatch:** đối chiếu song song 2 checkpoint đã huấn luyện sẵn trong `demo_ckpts/` trên tập Test CIFAR-10 hoặc ảnh tải lên từ máy.
+3. **Quá trình huấn luyện & Smoke Run:** playback diễn biến 200 epoch từ dữ liệu thật (`fetch/full/curves_s42/`) và nút chạy thử 1 epoch FixMatch trực tiếp trên CPU.
 
 Ý nghĩa bộ biểu đồ trong `fetch/full/figures_full/`:
 - **P1 (`P1_test_accuracy_200ep.png`)**: Test accuracy theo epoch của Supervised và các mức ngưỡng FixMatch.

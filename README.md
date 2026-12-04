@@ -184,13 +184,17 @@ python -m pytest -q
 
 Độ chính xác tốt nhất trên tập test CIFAR-10 (10,000 ảnh):
 
-| Phương pháp | Seed 42 | Seed 123 | Seed 2026 | Mean ± Std | PL Coverage (TB) |
+| Phương pháp | Seed 42 | Seed 123 | Seed 2026 | Mean ± Std | Độ phủ nhãn giả (TB) |
 |---|---:|---:|---:|---:|---:|
 | **Supervised (`sup_250`)** | 47.83% | 45.15% | 45.01% | **46.00% ± 1.59%** | 0.0% |
 | **FixMatch ($\tau = 0.95$)** | 79.39% | 77.11% | 72.55% | **76.35% ± 3.48%** | 78.4% |
 | **FixMatch ($\tau = 0.90$)** | **80.20%** | 76.48% | 71.58% | **76.09% ± 4.32%** | 83.6% |
 | **FixMatch ($\tau = 0.85$)** | 80.19% | 78.03% | **73.18%** | **77.13% ± 3.59%** | 88.6% |
 | **FixMatch ($\tau = 0.80$)** | 79.63% | **81.21%** | 73.00% | **77.95% ± 4.36%** | 91.1% |
+
+**Giải thích các chỉ số nhãn giả (*Pseudo-Label — PL*):**
+- **Độ phủ nhãn giả (`PL Coverage`):** tỉ lệ ảnh không nhãn đạt độ tự tin dự đoán $\max(p) \ge \tau$ và được giữ lại để tính loss FixMatch ($\text{Coverage} = \frac{\text{số ảnh không nhãn có } \max(p) \ge \tau}{\text{tổng số ảnh không nhãn}}$). Giá trị `(TB)` là trung bình qua 3 seeds ở epoch cuối. Chỉ số này **không dùng nhãn thật** nên hoàn toàn đo được trong thực tế học bán giám sát.
+- **Độ chính xác nhãn giả (`PL Precision`, biểu đồ P3 & P6):** tỉ lệ dự đoán đúng trong nhóm các ảnh không nhãn đã vượt ngưỡng $\tau$ ($\text{Precision} = \frac{\text{số ảnh vượt ngưỡng và đoán đúng}}{\text{số ảnh vượt ngưỡng}}$). Chỉ số này chỉ dùng nhãn ẩn của CIFAR-10 ở bước hậu kiểm để phân tích chất lượng nhãn giả, không tham gia huấn luyện.
 
 **Nhận xét chính:**
 - Với cùng kiến trúc **SimpleCNN** và chỉ 250 ảnh có nhãn, **FixMatch** cải thiện độ chính xác trung bình thêm **+30.4% đến +32.0%** so với huấn luyện thuần có giám sát (`46.0% → 76.1%–78.0%`, đỉnh **81.21%**).

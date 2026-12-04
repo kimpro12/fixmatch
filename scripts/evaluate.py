@@ -7,7 +7,7 @@ import sys
 import torch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-from src.models.wideresnet import build_model
+from src.models import build_model
 from src.data.transforms import eval_transform
 from src.metrics.classification import evaluate_model
 from src.utils.seed import resolve_device

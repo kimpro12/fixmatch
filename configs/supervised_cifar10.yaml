@@ -5,16 +5,15 @@ data:
   dataset: cifar10
   root: ./data
   num_labeled: 250
-  include_labeled_in_unlabeled: true
-  num_workers: 4
+  include_labeled_in_unlabeled: false
+  num_workers: 6
   subset_train: null
   subset_test: null
 
 model:
-  name: wideresnet
-  depth: 28
-  widen_factor: 2
-  dropout: 0.0
+  name: simple_cnn
+  channels: [64, 128, 256]
+  num_classes: 10
 
 training:
   epochs: 200
@@ -25,26 +24,16 @@ training:
   optimizer: sgd
   momentum: 0.9
   weight_decay: 0.0005
-  nesterov: true
+  nesterov: false
   scheduler: cosine
-  lambda_u: 1.0
   amp: true
-  use_model_ema: false
-
-fixmatch:
-  threshold: 0.95
-
-adaptive:
-  enabled: false
-  beta: 0.9
-  tau_min: 0.80
-  tau_max: 0.95
-  warmup_fraction: 0.10
-  update_from: all_predictions
+  early_stopping_patience: 30
+  early_stopping_min_epochs: 40
+  early_stopping_min_delta: 0.0005
 
 logging:
   log_every_steps: 50
   eval_every_epochs: 1
-  save_every_epochs: 10
+  save_every_epochs: 20
 
 device: cuda

@@ -1,0 +1,8 @@
+,best_test_accuracy,best_test_accuracy,final_test_accuracy,final_test_accuracy,macro_f1,macro_f1,pseudo_label_precision,pseudo_label_precision,pseudo_label_coverage,pseudo_label_coverage
+,mean,std,mean,std,mean,std,mean,std,mean,std
+method,,,,,,,,,,
+fm_t080_250,0.7795,0.0436,0.7774,0.044,0.7754,0.0485,0.8134,0.0409,0.9107,0.0072
+fm_t085_250,0.7713,0.0359,0.7683,0.0363,0.7597,0.0522,0.818,0.0374,0.8855,0.0025
+fm_t090_250,0.7609,0.0432,0.7565,0.0486,0.7496,0.0576,0.8255,0.0437,0.8363,0.0228
+fm_t095_250,0.7635,0.0348,0.7621,0.0353,0.7493,0.0523,0.8522,0.0306,0.7841,0.0009
+sup_250,0.46,0.0159,0.4576,0.0155,0.4577,0.0184,0.0,0.0,0.0,0.0

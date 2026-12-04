@@ -20,17 +20,17 @@ def classification_metrics(y_true: np.ndarray, y_pred: np.ndarray, num_classes: 
     }
 
 
-@torch.no_grad()
+@torch.inference_mode()
 def evaluate_model(model, loader, device) -> tuple[dict, np.ndarray, np.ndarray]:
     model.eval()
     ys, ps = [], []
+    non_blocking = device.type == "cuda"
     for x, y in loader:
-        x = x.to(device)
+        x = x.to(device, non_blocking=non_blocking)
         logits = model(x)
-        pred = logits.argmax(dim=1).cpu().numpy()
-        ps.append(pred)
-        ys.append(np.asarray(y))
-    y_true = np.concatenate(ys)
-    y_pred = np.concatenate(ps)
+        ps.append(logits.argmax(dim=1))
+        ys.append(y)
+    y_pred = torch.cat(ps, dim=0).cpu().numpy()
+    y_true = torch.cat(ys, dim=0).cpu().numpy()
     model.train()
     return classification_metrics(y_true, y_pred), y_true, y_pred

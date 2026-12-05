@@ -109,14 +109,14 @@
     }
     button:disabled { opacity: 0.38; cursor: not-allowed !important; }
 
-    .cm-table { border-collapse: separate; border-spacing: 3px; width: 100%; }
-    .cm-table th { font-size: 13px; font-weight: 600; color: #475569; padding: 6px 4px; }
+    .cm-table { border-collapse: separate; border-spacing: 3px; width: 100%; table-layout: fixed; }
+    .cm-table th { font-size: 12.5px; font-weight: 600; color: #475569; padding: 6px 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .cm-table td {
       font-family: 'JetBrains Mono', monospace;
       font-size: 13px;
       font-weight: 600;
       text-align: center;
-      padding: 7px 4px;
+      padding: 8px 2px;
       border-radius: 6px;
     }
     .waffle-cell {
@@ -174,9 +174,9 @@
           </div>
         </div>
 
-        <!-- ARCHITECTURALLY ACCURATE 2-BRANCH SVG (x_l skips Dual Aug!) -->
+        <!-- ARCHITECTURALLY ACCURATE 2-BRANCH SVG (CLEAN SINGLE-PASS, ZERO DUPLICATE TEXT) -->
         <div class="overflow-x-auto">
-          <svg id="pipeline-svg" viewBox="0 0 1200 198" width="100%" style="min-width:940px;max-height:200px;">
+          <svg id="pipeline-svg" viewBox="0 0 1200 206" width="100%" style="min-width:940px;max-height:208px;">
             <defs>
               <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
@@ -187,27 +187,29 @@
               <marker id="ar-sl" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
               </marker>
+              <marker id="ar-rose" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#e11d48"/>
+              </marker>
             </defs>
 
-            <!-- UPPER BRANCH LINE: x_l goes directly to Step 5 (Fused CNN), NOT through Dual Aug! -->
-            <path d="M 192 50 L 724 50 L 724 72" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ar-blue)"/>
-            <text x="458" y="39" text-anchor="middle" font-size="13" font-weight="600" fill="#2563eb">x_l : [64, 3, 32, 32] (chỉ qua Weak Aug → đi thẳng vào Fused CNN)</text>
+            <!-- UPPER BRANCH: x_l [64] skips Dual Aug and goes straight to Fused CNN [512] -->
+            <path d="M 192 48 L 832 48 L 832 72" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ar-blue)"/>
+            <text x="512" y="34" text-anchor="middle" font-size="13.5" font-weight="600" fill="#2563eb">x_l : [64, 3, 32, 32] (chỉ qua Weak Aug → đi thẳng vào Fused CNN)</text>
 
-            <!-- LOWER BRANCH LINES -->
+            <!-- LOWER BRANCH: 448 unlabeled -> Dual Aug -> Weak (no_grad -> mask) & Strong (to Fused CNN) -->
             <line x1="192" y1="140" x2="232" y2="140" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
-            <path d="M 404 118 L 444 106" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
-            <line x1="590" y1="104" x2="626" y2="104" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
-            <!-- Strong x_us goes directly from Step 2 to Step 5 -->
-            <path d="M 404 166 L 788 166 L 788 148" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
-            <text x="596" y="185" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">x_us : [448, 3, 32, 32] (Strong View → ghép cùng x_l)</text>
-            <!-- Step 4 mask -> Step 6 -->
-            <path d="M 768 104 L 930 104 L 930 64 L 964 64" fill="none" stroke="#e11d48" stroke-width="2" stroke-dasharray="5 3" marker-end="url(#ar-sl)"/>
-            <!-- Step 5 -> Step 6 -->
-            <line x1="918" y1="112" x2="964" y2="112" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-sl)"/>
+            <path d="M 404 116 L 444 106" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
+            <line x1="590" y1="106" x2="626" y2="106" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
+            <path d="M 404 170 L 858 170 L 858 152" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
+            <text x="615" y="192" text-anchor="middle" font-size="13.5" font-weight="600" fill="#059669">x_us : [448, 3, 32, 32] (Strong View → ghép cùng x_l thành [512])</text>
+
+            <!-- Mask -> Loss (dashed rose) & Fused CNN -> Loss -->
+            <path d="M 768 106 L 777 106 L 777 58 L 964 58" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#ar-rose)"/>
+            <line x1="930" y1="112" x2="964" y2="112" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-sl)"/>
 
             <!-- NODE 1: Batch 64 + 448 -->
             <g class="svg-node active" data-stage="1" onclick="setStep(1)">
-              <rect x="8" y="16" width="184" height="162" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
+              <rect x="8" y="16" width="184" height="164" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
               <text x="100" y="42" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">① Batch 64 + 448</text>
               <rect x="20" y="54" width="160" height="44" rx="8" fill="#eff6ff"/>
               <text x="100" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">64 Có nhãn</text>
@@ -217,33 +219,46 @@
               <text x="100" y="148" text-anchor="middle" font-size="12" fill="#475569">Không nhãn (μ = 7)</text>
             </g>
 
-            <!-- NODE 2: Dual Aug (ONLY for 448 unlabeled) -->
+            <!-- NODE 2: Dual Aug -->
             <g class="svg-node dim" data-stage="2" onclick="setStep(2)">
-              <rect x="236" y="92" width="168" height="86" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
-              <text x="320" y="118" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">② Dual Aug</text>
-              <text x="320" y="141" text-anchor="middle" font-size="13" fill="#047857">Weak x_uw [448]</text>
-              <text x="320" y="161" text-anchor="middle" font-size="13" fill="#0f172a">Strong x_us [448]</text>
+              <rect x="236" y="94" width="168" height="86" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+              <text x="320" y="120" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">② Dual Aug</text>
+              <text x="320" y="143" text-anchor="middle" font-size="13" fill="#047857">Weak x_uw [448]</text>
+              <text x="320" y="163" text-anchor="middle" font-size="13" fill="#0f172a">Strong x_us [448]</text>
             </g>
 
             <!-- NODE 3: Weak Forward no_grad -->
             <g class="svg-node dim" data-stage="3" onclick="setStep(3)">
-              <rect x="448" y="68" width="142" height="72" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
-              <text x="519" y="94" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">③ no_grad()</text>
-              <text x="519" y="114" text-anchor="middle" font-size="12.5" fill="#475569">Sinh ŷ &amp; conf</text>
-              <text x="519" y="131" text-anchor="middle" font-size="12" fill="#2563eb">[448, 10]</text>
+              <rect x="448" y="70" width="142" height="72" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+              <text x="519" y="96" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">③ no_grad()</text>
+              <text x="519" y="116" text-anchor="middle" font-size="12.5" fill="#475569">Sinh ŷ &amp; conf</text>
+              <text x="519" y="133" text-anchor="middle" font-size="12" fill="#2563eb">[448, 10]</text>
             </g>
 
             <!-- NODE 4: Mask tau -->
             <g class="svg-node dim" data-stage="4" onclick="setStep(4)">
-              <rect x="630" y="68" width="138" height="72" rx="12" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
-              <text x="699" y="94" text-anchor="middle" font-size="13.5" font-weight="800" fill="#be123c">④ Lọc τ</text>
-              <text x="699" y="114" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">conf ≥ τ</text>
-              <text id="svg-mask-txt" x="699" y="131" text-anchor="middle" font-size="12" fill="#475569">k / 448 giữ</text>
+              <rect x="630" y="70" width="138" height="72" rx="12" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+              <text x="699" y="96" text-anchor="middle" font-size="13.5" font-weight="800" fill="#be123c">④ Lọc τ</text>
+              <text x="699" y="116" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">conf ≥ τ</text>
+              <text id="svg-mask-txt" x="699" y="133" text-anchor="middle" font-size="12" fill="#475569">k / 448 giữ</text>
             </g>
 
             <!-- NODE 5: Fused SimpleCNN [512] -->
             <g class="svg-node dim" data-stage="5" onclick="setStep(5)">
-              <rect x="706" y="76" width="212" height="72" rx="12" fill="#0f172a" transform="translate(0, 0)"/>
+              <rect x="786" y="74" width="144" height="76" rx="12" fill="#0f172a"/>
+              <text x="858" y="101" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">⑤ Fused CNN</text>
+              <text x="858" y="121" text-anchor="middle" font-size="12.5" font-weight="600" fill="#93c5fd">[512, 3, 32, 32]</text>
+              <text x="858" y="139" text-anchor="middle" font-size="12" fill="#cbd5e1">64 + 448 chung BN</text>
+            </g>
+
+            <!-- NODE 6: Loss & SGD -->
+            <g class="svg-node dim" data-stage="6" onclick="setStep(6)">
+              <rect x="968" y="24" width="222" height="154" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2.2"/>
+              <text x="1079" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">⑥ Loss &amp; SGD</text>
+              <text x="1079" y="80" text-anchor="middle" font-size="13" fill="#1d4ed8">L_s = mean_64(CE)</text>
+              <text x="1079" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">L_u = (1/448) Σ m·CE</text>
+              <text x="1079" y="130" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">L = L_s + λ_u · L_u</text>
+              <text x="1079" y="156" text-anchor="middle" font-size="12" fill="#475569">SGD + Cosine (22,200 steps)</text>
             </g>
           </svg>
         </div>
@@ -273,13 +288,13 @@
       <div class="surface p-6">
         <div class="flex flex-wrap items-end justify-between gap-6 pb-5 border-b border-slate-200">
           <div class="flex-1 min-w-[300px] max-w-xl">
-            <div class="flex items-baseline justify-between mb-2">
-              <label for="lab-tau" class="text-[14px] font-bold uppercase tracking-wider text-slate-500">Kéo ngưỡng tin cậy τ (cập nhật 60fps trên cả 448 ảnh)</label>
-              <span id="lab-tau-val" class="mono text-3xl font-extrabold text-blue-700 tabular">τ = 0.90</span>
+            <div class="flex items-baseline justify-between gap-4 mb-2">
+              <label for="lab-tau" class="text-[14.5px] font-bold text-slate-700">Kéo ngưỡng tin cậy τ (60fps trên 448 ảnh)</label>
+              <span id="lab-tau-val" class="mono text-3xl font-extrabold text-blue-700 tabular whitespace-nowrap shrink-0">τ = 0.90</span>
             </div>
             <input id="lab-tau" type="range" min="0.50" max="0.99" step="0.01" value="0.90" class="w-full" />
             <div class="flex justify-between text-[13px] mono text-slate-400 mt-1">
-              <span>0.50</span><span>0.65</span><span>0.80</span><span>0.85</span><span>0.90</span><span>0.95</span><span>0.99</span>
+              <span>0.50</span><span>0.60</span><span>0.70</span><span>0.80</span><span>0.90</span><span>0.99</span>
             </div>
           </div>
 
@@ -493,47 +508,6 @@
   </main>
 
   <script>
-    // ===================== COMPLETE NODE 5 & NODE 6 IN PIPELINE SVG =====================
-    // Build clean nodes 5 & 6 dynamically into #pipeline-svg so coordinates never overlap
-    (function finishPipelineSvg() {
-      const svg = document.getElementById('pipeline-svg');
-      const oldN5 = svg.querySelector('[data-stage="5"]');
-      if (oldN5) oldN5.remove();
-      const ns = 'http://www.w3.org/2000/svg';
-      svg.insertAdjacentHTML('beforeend', `
-        <g class="svg-node dim" data-stage="5" onclick="setStep(5)">
-          <rect x="786" y="72" width="144" height="76" rx="12" fill="#0f172a"/>
-          <text x="858" y="99" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">⑤ Fused CNN</text>
-          <text x="858" y="119" text-anchor="middle" font-size="12.5" font-weight="600" fill="#93c5fd">[512, 3, 32, 32]</text>
-          <text x="858" y="137" text-anchor="middle" font-size="12" fill="#cbd5e1">64 + 448 chung BN</text>
-        </g>
-        <g class="svg-node dim" data-stage="6" onclick="setStep(6)">
-          <rect x="968" y="24" width="222" height="150" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2.2"/>
-          <text x="1079" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">⑥ Loss &amp; SGD</text>
-          <text x="1079" y="80" text-anchor="middle" font-size="13" fill="#1d4ed8">L_s = mean_64(CE)</text>
-          <text x="1079" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">L_u = (1/448) Σ m·CE</text>
-          <text x="1079" y="130" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">L = L_s + λ_u · L_u</text>
-          <text x="1079" y="156" text-anchor="middle" font-size="12" fill="#475569">SGD + Cosine (22,200 steps)</text>
-        </g>
-      `);
-      // Fix arrows cleanly around node 5 (x=786..930)
-      const paths = svg.querySelectorAll('path, line');
-      paths.forEach(el => el.remove());
-      svg.insertAdjacentHTML('afterbegin', `
-        <path d="M 192 50 L 826 50 L 826 70" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ar-blue)"/>
-        <text x="505" y="38" text-anchor="middle" font-size="13" font-weight="600" fill="#2563eb">x_l : [64, 3, 32, 32] (Weak Aug → đi thẳng vào Fused CNN, không qua Strong Aug)</text>
-
-        <line x1="192" y1="138" x2="232" y2="138" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
-        <path d="M 404 114 L 444 104" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
-        <line x1="590" y1="104" x2="626" y2="104" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
-        <path d="M 404 166 L 858 166 L 858 150" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
-        <text x="612" y="185" text-anchor="middle" font-size="13" font-weight="600" fill="#059669">x_us : [448, 3, 32, 32] (Strong View → ghép cùng x_l thành [512])</text>
-
-        <path d="M 768 104 L 778 104 L 778 58 L 964 58" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#ar-sl)"/>
-        <line x1="930" y1="110" x2="964" y2="110" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-sl)"/>
-      `);
-    })();
-
     // ===================== GLOBAL STATE =====================
     const APP = {
       meta: null,
@@ -730,7 +704,7 @@
               ticks: {
                 font: { family: 'JetBrains Mono', size: 13 },
                 callback: function(v) {
-                  return this.chart.$sqrt ? Math.round(v * v) : v;
+                  return APP.histScale === 'sqrt' ? Math.round(v * v) : v;
                 }
               },
               title: { display: true, text: APP.histScale === 'sqrt' ? 'Số ảnh (thang căn bậc 2)' : 'Số ảnh', font: { size: 13, weight: '600' } }
@@ -952,12 +926,12 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
         const d = await fetchSample(APP.batch.seed, APP.stepSampleSlot);
         stage.innerHTML = `
           <div>
-            <div class="flex flex-wrap items-start justify-between gap-4">
+            <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-4">
               <div>
                 <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Bước 2: Tạo 2 phiên bản tăng cường cho 448 ảnh không nhãn</h1>
                 <p class="text-[15.5px] text-slate-600 mt-1.5">Cùng một ảnh không nhãn đi qua <b>Weak Augmentation</b> (giữ ngữ nghĩa để sinh nhãn giả) và <b>Strong Augmentation</b> (phá nhiễu mạnh để ép mô hình bất biến).</p>
               </div>
-              <button id="s2-next-img" class="px-4 py-2 text-[14px] font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer shrink-0">Xem mẫu khác trong 448</button>
+              <button id="s2-next-img" class="px-4 py-2 text-[14px] font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer shrink-0">Xem mẫu khác</button>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-7 items-center">
@@ -1028,7 +1002,7 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6 items-center">
-              <div class="lg:col-span-7 flex flex-col sm:flex-row items-center gap-6">
+              <div class="lg:col-span-7 flex flex-col sm:flex-row items-center gap-6 min-w-0">
                 <div class="text-center shrink-0">
                   <div class="p-3 rounded-2xl bg-blue-50/50 border border-blue-200 inline-block">
                     <img src="${d.weak_img}" class="w-32 h-32 pixelated rounded-xl" />
@@ -1037,7 +1011,7 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
                   <div class="mono text-[15px] font-extrabold text-blue-700">conf = ${(d.conf*100).toFixed(1)}%</div>
                   <div class="text-[14px] text-slate-600">ŷ = <b>${APP.meta.classes[d.y_hat]}</b></div>
                 </div>
-                <div class="flex-1 w-full h-64"><canvas id="step3-prob-chart"></canvas></div>
+                <div class="flex-1 min-w-0 w-full h-64 overflow-hidden"><canvas id="step3-prob-chart"></canvas></div>
               </div>
 
               <div class="lg:col-span-5 space-y-4">
@@ -1079,8 +1053,8 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
             responsive: true, maintainAspectRatio: false, animation: false,
             plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.raw}%` } } },
             scales: {
-              y: { min: 0, max: 105, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'JetBrains Mono', size: 13 }, callback: v => v + '%' } },
-              x: { grid: { display: false }, ticks: { font: { size: 13, weight: '600' } } }
+              y: { min: 0, max: 100, grid: { color: '#f1f5f9' }, ticks: { stepSize: 20, font: { family: 'JetBrains Mono', size: 12.5 }, callback: v => v + '%' } },
+              x: { grid: { display: false }, ticks: { font: { size: 12, weight: '600' }, maxRotation: 35, minRotation: 25 } }
             }
           }
         });
@@ -1216,12 +1190,12 @@ logits_l, logits_us = logits_lus[:<span class="nm">64</span>], logits_lus[<span 
 
                 <div class="grid grid-cols-2 gap-5">
                   <div class="p-5 rounded-2xl border-2 border-emerald-600 bg-emerald-50/40">
-                    <div class="text-[13.5px] font-bold uppercase tracking-wider text-emerald-800">Chuẩn FixMatch (chia μB = 448)</div>
+                    <div class="text-[14px] font-bold text-emerald-800">Chuẩn FixMatch (chia μB = 448)</div>
                     <div id="s6-lu448" class="text-4xl font-extrabold mono tabular text-emerald-900 mt-2">${st.lu448.toFixed(4)}</div>
                     <div id="s6-lu448-sub" class="text-[14px] text-emerald-800 mt-1.5">Giữ ${st.k}/448 (${(st.cov*100).toFixed(1)}%) → Tự giảm sức nặng khi coverage thấp</div>
                   </div>
                   <div class="p-5 rounded-2xl border border-slate-300 bg-slate-50">
-                    <div class="text-[13.5px] font-bold uppercase tracking-wider text-slate-500">Nếu chia cho k = sum(mask)</div>
+                    <div class="text-[14px] font-bold text-slate-600">Nếu chia cho k = sum(mask)</div>
                     <div id="s6-luk" class="text-4xl font-extrabold mono tabular text-slate-800 mt-2">${st.luK.toFixed(4)}</div>
                     <div class="text-[14px] text-slate-600 mt-1.5">Luôn giữ trọng lượng 100% dù chỉ có vài mẫu nhiễu!</div>
                   </div>
@@ -1320,7 +1294,7 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
                 <span class="text-[13px] font-semibold text-slate-800 truncate">${APP.meta.classes[s.y_hat]}</span>
                 <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${dot}"></span>
               </div>
-              <div class="mono text-[13px] font-bold text-slate-600 tabular">${s.conf.toFixed(2)}</div>
+              <div class="mono text-[13px] font-bold text-slate-600 tabular">${s.conf.toFixed(3)}</div>
             </div>
           `;
         }).join('');
@@ -1538,7 +1512,7 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
 
       else if (sub === 'cm') {
         const cm = APP.results.cm_fm85;
-        let head = `<tr><th class="text-right pr-3">Thật \\ Dự đoán</th>`;
+        let head = `<tr><th class="text-right pr-3 w-32">Thật \\ Dự đoán</th>`;
         APP.meta.classes.forEach(c => head += `<th>${c}</th>`);
         head += `</tr>`;
         let body = '';

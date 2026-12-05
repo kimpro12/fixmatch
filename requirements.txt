@@ -7,5 +7,7 @@ scikit-learn
 tqdm
 pyyaml
 pytest
-streamlit
 pillow
+fastapi
+uvicorn
+python-multipart

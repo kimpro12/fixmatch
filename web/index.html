@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FixMatch — Technical Walkthrough & Interactive Lab (SimpleCNN · CIFAR-10)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js"></script>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #e2e8f0;
+      --ink: #0f172a;
+      --muted: #64748b;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace; }
+    .pixelated { image-rendering: pixelated; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .nav-tab {
+      padding: 0.45rem 0.9rem;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #475569;
+      transition: all 0.15s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .nav-tab:hover { background: #f1f5f9; color: #0f172a; }
+    .nav-tab.active {
+      background: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+    }
+    .step-btn {
+      padding: 0.42rem 0.72rem;
+      border-radius: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      border: 1px solid #e2e8f0;
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .step-btn:hover { border-color: #94a3b8; color: #0f172a; }
+    .step-btn.active {
+      background: #eff6ff;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .step-num {
+      width: 20px; height: 20px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 0.72rem; font-weight: 700;
+      background: #e2e8f0; color: #334155;
+    }
+    .step-btn.active .step-num { background: #2563eb; color: #ffffff; }
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      border-radius: 10px;
+      padding: 0.85rem 1rem;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      overflow-x: auto;
+    }
+    .code-box .kw { color: #93c5fd; }
+    .code-box .fn { color: #6ee7b7; }
+    .code-box .cm { color: #94a3b8; }
+    .code-box .nm { color: #fcd34d; }
+    .pill-filter {
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      cursor: pointer;
+    }
+    .pill-filter.active {
+      background: #1e293b;
+      color: #ffffff;
+      border-color: #1e293b;
+    }
+    .thumb-tile {
+      border-radius: 8px;
+      border: 2px solid #e2e8f0;
+      padding: 4px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.1s ease;
+      background: #ffffff;
+    }
+    .thumb-tile:hover { transform: translateY(-1px); border-color: #334155; }
+    .thumb-tile.selected { border-color: #2563eb; box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
+    .thumb-tile.keep-ok { border-color: #10b981; background: #f0fdf4; }
+    .thumb-tile.keep-err { border-color: #e11d48; background: #fff1f2; }
+    .thumb-tile.drop { border-color: #cbd5e1; background: #f8fafc; opacity: 0.72; }
+    input[type="range"] {
+      accent-color: #2563eb;
+      cursor: pointer;
+    }
+    .cm-cell {
+      font-size: 0.7rem;
+      text-align: center;
+      padding: 4px 2px;
+      font-family: 'JetBrains Mono', monospace;
+      border-radius: 3px;
+    }
+    .svg-stage { transition: opacity 0.2s ease, filter 0.2s ease; cursor: pointer; }
+    .svg-stage.dim { opacity: 0.32; }
+    .svg-stage.hi { opacity: 1; filter: drop-shadow(0 3px 8px rgba(37, 99, 235, 0.22)); }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-[1440px] mx-auto px-5 h-14 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center font-bold text-sm mono">FM</div>
+        <div class="leading-tight">
+          <div class="font-bold text-slate-900 text-sm tracking-tight">FixMatch · SimpleCNN (CIFAR-10)</div>
+          <div class="text-[11px] text-slate-500 mono">250 labeled (0.5%) · 49,750 unlabeled · B=64, μ=7</div>
+        </div>
+      </div>
+
+      <nav class="flex items-center gap-1" id="main-nav">
+        <button class="nav-tab active" data-view="walkthrough">1. Giải phẫu 1 Step (64+448)</button>
+        <button class="nav-tab" data-view="lab">2. Lab Ngưỡng τ (448 ảnh)</button>
+        <button class="nav-tab" data-view="results">3. Tiến trình 200 Epoch</button>
+        <button class="nav-tab" data-view="battle">4. Supervised vs FixMatch</button>
+      </nav>
+
+      <div class="flex items-center gap-2">
+        <span id="batch-seed-badge" class="hidden md:inline-block text-xs mono px-2.5 py-1 rounded-md bg-slate-100 text-slate-700 border border-slate-200">batch seed=42</span>
+        <button id="btn-resample" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-blue-600 text-white hover:bg-blue-700 transition cursor-pointer">
+          Lấy batch 64+448 mới
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-[1440px] w-full mx-auto px-5 py-4 flex-1">
+
+    <!-- ============================================================ -->
+    <!-- VIEW 1: 6-STEP DEEP MECHANISTIC WALKTHROUGH                  -->
+    <!-- ============================================================ -->
+    <section id="view-walkthrough" class="space-y-3.5">
+      <!-- Step Selector Bar -->
+      <div class="card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" id="step-buttons">
+          <button class="step-btn active" data-step="1"><span class="step-num">1</span>Batch 64 + 7×64</button>
+          <button class="step-btn" data-step="2"><span class="step-num">2</span>Weak &amp; Strong Views</button>
+          <button class="step-btn" data-step="3"><span class="step-num">3</span>Weak Forward (no_grad)</button>
+          <button class="step-btn" data-step="4"><span class="step-num">4</span>Mask τ trên 448 ảnh</button>
+          <button class="step-btn" data-step="5"><span class="step-num">5</span>Fused SimpleCNN [512]</button>
+          <button class="step-btn" data-step="6"><span class="step-num">6</span>Loss (÷448) &amp; SGD</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="step-prev" class="px-2.5 py-1 text-xs font-semibold rounded-md border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">← Bước trước</button>
+          <button id="step-next" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Bước tiếp →</button>
+        </div>
+      </div>
+
+      <!-- Interactive Highlighted Pipeline SVG -->
+      <div class="card px-4 py-3 overflow-x-auto">
+        <svg id="pipeline-svg" viewBox="0 0 1240 164" width="100%" style="min-width:920px;max-height:164px;">
+          <defs>
+            <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+            </marker>
+          </defs>
+
+          <!-- Stage 1: Batch -->
+          <g class="svg-stage hi" data-stage="1" onclick="setStep(1)">
+            <rect x="6" y="14" width="174" height="136" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.8"/>
+            <text x="93" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#1e3a8a">1. Batch Construction</text>
+            <rect x="18" y="48" width="150" height="36" rx="6" fill="#dbeafe"/>
+            <text x="93" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#1d4ed8">x_l : [64, 3, 32, 32]</text>
+            <text x="93" y="79" text-anchor="middle" font-size="10" fill="#334155">B=64 (lặp vòng 250 nhãn)</text>
+            <rect x="18" y="92" width="150" height="46" rx="6" fill="#dcfce7"/>
+            <text x="93" y="110" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">x_u : [448, 3, 32, 32]</text>
+            <text x="93" y="125" text-anchor="middle" font-size="10" fill="#334155">μB = 7×64 (111 steps/ep)</text>
+          </g>
+
+          <line x1="180" y1="82" x2="210" y2="82" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+
+          <!-- Stage 2: Views -->
+          <g class="svg-stage dim" data-stage="2" onclick="setStep(2)">
+            <rect x="214" y="14" width="180" height="136" rx="10" fill="#ffffff" stroke="#0f172a" stroke-width="1.6"/>
+            <text x="304" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">2. Dual Augmentation</text>
+            <rect x="226" y="48" width="156" height="40" rx="6" fill="#f0fdf4" stroke="#10b981" stroke-width="1.2"/>
+            <text x="304" y="65" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">x_uw [448] (Weak)</text>
+            <text x="304" y="80" text-anchor="middle" font-size="9.8" fill="#475569">Flip + RandomCrop(32, p=4)</text>
+            <rect x="226" y="96" width="156" height="44" rx="6" fill="#ecfeff" stroke="#0891b2" stroke-width="1.2"/>
+            <text x="304" y="113" text-anchor="middle" font-size="11" font-weight="700" fill="#0e7490">x_us [448] (Strong)</text>
+            <text x="304" y="128" text-anchor="middle" font-size="9.5" fill="#475569">+ColorJitter+Gray+Erasing</text>
+          </g>
+
+          <line x1="394" y1="68" x2="424" y2="68" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+          <line x1="394" y1="118" x2="424" y2="118" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+
+          <!-- Stage 3: Weak no_grad -->
+          <g class="svg-stage dim" data-stage="3" onclick="setStep(3)">
+            <rect x="428" y="14" width="174" height="64" rx="10" fill="#f8fafc" stroke="#475569" stroke-width="1.6"/>
+            <text x="515" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">3. Weak (no_grad)</text>
+            <text x="515" y="53" text-anchor="middle" font-size="10.5" fill="#334155">logits_uw [448, 10]</text>
+            <text x="515" y="68" text-anchor="middle" font-size="10" font-weight="600" fill="#2563eb">→ conf [448], ŷ [448]</text>
+          </g>
+
+          <!-- Stage 4: Mask tau -->
+          <line x1="602" y1="46" x2="632" y2="46" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+          <g class="svg-stage dim" data-stage="4" onclick="setStep(4)">
+            <rect x="636" y="14" width="172" height="64" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.8"/>
+            <text x="722" y="36" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">4. Lọc Ngưỡng τ</text>
+            <text x="722" y="53" text-anchor="middle" font-size="10.8" font-weight="700" fill="#b45309">mask = (conf ≥ τ)</text>
+            <text id="svg-mask-stat" x="722" y="68" text-anchor="middle" font-size="10" fill="#78350f">giữ k / 448 ảnh</text>
+          </g>
+
+          <!-- Stage 5: Fused 512 -->
+          <g class="svg-stage dim" data-stage="5" onclick="setStep(5)">
+            <rect x="428" y="88" width="380" height="62" rx="10" fill="#0f172a"/>
+            <text x="618" y="110" text-anchor="middle" font-size="12.5" font-weight="700" fill="#ffffff">5. Fused Forward: cat([x_l (64), x_us (448)]) → [512, 3, 32, 32]</text>
+            <text x="618" y="129" text-anchor="middle" font-size="10.5" fill="#93c5fd">SimpleCNN (1.15M params, shared BN) → logits_l [64, 10] &amp; logits_us [448, 10]</text>
+          </g>
+
+          <line x1="808" y1="46" x2="846" y2="74" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+          <line x1="808" y1="119" x2="846" y2="96" stroke="#64748b" stroke-width="1.8" marker-end="url(#ar)"/>
+
+          <!-- Stage 6: Loss & Update -->
+          <g class="svg-stage dim" data-stage="6" onclick="setStep(6)">
+            <rect x="850" y="14" width="382" height="136" rx="10" fill="#f0fdf4" stroke="#059669" stroke-width="1.8"/>
+            <text x="1041" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#065f46">6. Loss (÷448 Natural Curriculum) &amp; SGD Cosine</text>
+            <text x="1041" y="62" text-anchor="middle" font-size="11" fill="#0f172a">L_s = mean_64(CE(logits_l, y_l))</text>
+            <text x="1041" y="82" text-anchor="middle" font-size="11" font-weight="700" fill="#047857">L_u = (1 / 448) · Σ mask_j · CE(logits_us, ŷ_j)</text>
+            <text x="1041" y="104" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1d4ed8">L_total = L_s + λ_u · L_u  →  backward()</text>
+            <text x="1041" y="128" text-anchor="middle" font-size="10.2" fill="#475569">SGD(lr=0.03, m=0.9, wd=5e-4) · CosineLR(T_max=22,200)</text>
+          </g>
+        </svg>
+      </div>
+
+      <!-- Dynamic 2-Column Step Content -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- LEFT 7 COLS: Live PyTorch Data / Charts / Tables -->
+        <div class="lg:col-span-7 card p-4 flex flex-col justify-between" id="step-left-panel"></div>
+
+        <!-- RIGHT 5 COLS: Math (KaTeX) + Engineering Rationale + Real Code -->
+        <div class="lg:col-span-5 card p-4 flex flex-col gap-3" id="step-right-panel"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- VIEW 2: 448-IMAGE LIVE THRESHOLD LAB (60FPS)                 -->
+    <!-- ============================================================ -->
+    <section id="view-lab" class="hidden space-y-3.5">
+      <!-- Top Control & Live 60fps Metrics -->
+      <div class="card p-4">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+          <div class="lg:col-span-5">
+            <div class="flex items-center justify-between mb-1">
+              <label for="lab-tau" class="text-xs font-bold uppercase tracking-wider text-slate-600">Ngưỡng tin cậy τ (tính 60fps trên cả 448 ảnh)</label>
+              <span id="lab-tau-val" class="mono text-lg font-extrabold text-blue-700">τ = 0.90</span>
+            </div>
+            <input id="lab-tau" type="range" min="0.50" max="0.99" step="0.01" value="0.90" class="w-full" />
+            <div class="flex justify-between text-[11px] mono text-slate-400 mt-0.5">
+              <span>0.50</span><span>0.70</span><span>0.80</span><span>0.85</span><span>0.90</span><span>0.95</span><span>0.99</span>
+            </div>
+          </div>
+          <div class="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-semibold text-slate-500 uppercase">Giữ lại (mask=1)</div>
+              <div id="lab-k" class="text-lg font-extrabold mono text-slate-900">—</div>
+              <div id="lab-cov" class="text-[11px] text-emerald-700 font-semibold">Coverage —</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+              <div class="text-[11px] font-semibold text-slate-500 uppercase">PL Precision (Hậu kiểm)</div>
+              <div id="lab-prec" class="text-lg font-extrabold mono text-slate-900">—</div>
+              <div id="lab-noise" class="text-[11px] text-rose-600 font-semibold">Nhiễu sai: —</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200">
+              <div class="text-[11px] font-semibold text-emerald-800 uppercase">L_u chuẩn (÷ 448)</div>
+              <div id="lab-lu-448" class="text-lg font-extrabold mono text-emerald-900">—</div>
+              <div class="text-[11px] text-emerald-700">Natural curriculum</div>
+            </div>
+            <div class="p-2.5 rounded-lg bg-amber-50 border border-amber-200">
+              <div class="text-[11px] font-semibold text-amber-800 uppercase">Nếu chia cho k</div>
+              <div id="lab-lu-k" class="text-lg font-extrabold mono text-amber-900">—</div>
+              <div class="text-[11px] text-amber-700">Mean CE trên k mẫu</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- LEFT 7 COLS: 448 Histogram + Filterable Sample Grid -->
+        <div class="lg:col-span-7 space-y-3">
+          <div class="card p-4">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-slate-900">Phân bố độ tự tin của toàn bộ 448 ảnh không nhãn (vạch đỏ = τ)</h3>
+              <span class="text-[11px] text-slate-500">Xanh: Giữ Đúng · Đỏ: Lọt Nhiễu · Xám: Bị Loại (mask=0)</span>
+            </div>
+            <div class="h-44"><canvas id="lab-hist-chart"></canvas></div>
+          </div>
+
+          <div class="card p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div class="flex flex-wrap items-center gap-1.5" id="lab-filter-pills">
+                <button class="pill-filter active" data-filter="borderline">Sát biên τ ± 0.06</button>
+                <button class="pill-filter" data-filter="noise">Lọt Nhiễu Sai</button>
+                <button class="pill-filter" data-filter="keep_ok">Giữ Đúng</button>
+                <button class="pill-filter" data-filter="dropped">Bị Loại (mask=0)</button>
+                <button class="pill-filter" data-filter="all">Tất cả (24 mẫu đầu)</button>
+              </div>
+              <span id="lab-filter-count" class="text-xs mono text-slate-500"></span>
+            </div>
+            <div id="lab-thumb-grid" class="grid grid-cols-6 sm:grid-cols-8 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT 5 COLS: Clicked Sample Deep Inspector -->
+        <div class="lg:col-span-5 card p-4 flex flex-col justify-between" id="lab-inspector">
+          <div>
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2 mb-3">
+              <div>
+                <h3 id="insp-title" class="text-sm font-bold text-slate-900">Chọn 1 ảnh trong lưới để giải phẫu</h3>
+                <p id="insp-sub" class="text-xs text-slate-500 mono"></p>
+              </div>
+              <span id="insp-badge" class="text-xs font-bold px-2.5 py-1 rounded-full"></span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 mb-3">
+              <div class="text-center">
+                <div class="bg-slate-50 border border-slate-200 rounded-lg p-2 flex items-center justify-center">
+                  <img id="insp-orig" class="w-20 h-20 pixelated rounded" alt="orig" />
+                </div>
+                <div class="text-[11px] font-semibold text-slate-700 mt-1">Ảnh gốc x_u</div>
+              </div>
+              <div class="text-center">
+                <div class="bg-emerald-50/50 border border-emerald-200 rounded-lg p-2 flex items-center justify-center">
+                  <img id="insp-weak" class="w-20 h-20 pixelated rounded" alt="weak" />
+                </div>
+                <div class="text-[11px] font-semibold text-emerald-800 mt-1">Weak View x_w</div>
+              </div>
+              <div class="text-center">
+                <div class="bg-cyan-50/50 border border-cyan-200 rounded-lg p-2 flex items-center justify-center">
+                  <img id="insp-strong" class="w-20 h-20 pixelated rounded" alt="strong" />
+                </div>
+                <div class="text-[11px] font-semibold text-cyan-800 mt-1">Strong View x_s</div>
+              </div>
+            </div>
+
+            <div class="h-48"><canvas id="insp-prob-chart"></canvas></div>
+          </div>
+
+          <div id="insp-math" class="mt-3 p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs leading-relaxed text-slate-700"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- VIEW 3: 200-EPOCH DYNAMICS & 3-SEED RESULTS                  -->
+    <!-- ============================================================ -->
+    <section id="view-results" class="hidden space-y-3.5">
+      <div class="card px-4 py-3 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3 min-w-[260px] flex-1 max-w-md">
+          <span class="text-xs font-bold uppercase text-slate-600 whitespace-nowrap">Mốc Epoch:</span>
+          <input id="res-epoch-slider" type="range" min="10" max="200" step="5" value="200" class="w-full" />
+          <span id="res-epoch-val" class="mono text-sm font-bold text-slate-900 w-16 text-right">200/200</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5" id="res-subtabs">
+          <button class="pill-filter active" data-sub="covprec">Coverage &amp; Precision</button>
+          <button class="pill-filter" data-sub="lr">Cosine LR &amp; Loss</button>
+          <button class="pill-filter" data-sub="seeds">Bảng 3 Seeds</button>
+          <button class="pill-filter" data-sub="perclass">Chi tiết 10 Lớp</button>
+          <button class="pill-filter" data-sub="cm">Ma trận nhầm lẫn</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+        <!-- Left: Always Test Accuracy 200ep -->
+        <div class="lg:col-span-6 card p-4 flex flex-col">
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-900">Test Accuracy theo 200 Epoch (Seed 42 · SimpleCNN)</h3>
+            <span class="text-xs mono text-slate-500">111 steps/epoch = 22,200 steps</span>
+          </div>
+          <div class="h-80"><canvas id="res-acc-chart"></canvas></div>
+          <div id="res-acc-caption" class="mt-2.5 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2"></div>
+        </div>
+
+        <!-- Right: Switched deep analysis panel -->
+        <div class="lg:col-span-6 card p-4 flex flex-col" id="res-right-panel"></div>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- VIEW 4: SUPERVISED VS FIXMATCH BATTLE + UPLOAD               -->
+    <!-- ============================================================ -->
+    <section id="view-battle" class="hidden space-y-3.5">
+      <div class="card px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <select id="battle-mode" class="text-xs font-semibold border border-slate-300 rounded-lg px-3 py-1.5 bg-white text-slate-800">
+            <option value="fm_win">FixMatch ĐÚNG — Supervised SAI</option>
+            <option value="sup_win">Supervised ĐÚNG — FixMatch SAI</option>
+            <option value="both_ok">Cả hai cùng ĐÚNG</option>
+            <option value="both_wrong">Cả hai cùng SAI</option>
+            <option value="all">Tất cả 2,000 ảnh Test</option>
+          </select>
+          <select id="battle-cls" class="text-xs font-semibold border border-slate-300 rounded-lg px-3 py-1.5 bg-white text-slate-800">
+            <option value="-1">Tất cả 10 lớp</option>
+          </select>
+          <div class="flex items-center gap-1">
+            <button id="battle-prev" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">← Trước</button>
+            <button id="battle-next" class="px-2.5 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 cursor-pointer">Tiếp →</button>
+          </div>
+          <span id="battle-counter" class="text-xs mono text-slate-500 ml-1"></span>
+        </div>
+
+        <label class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-blue-200 bg-blue-50 text-blue-800 hover:bg-blue-100 cursor-pointer">
+          Tải ảnh ngoài (JPG/PNG)
+          <input id="battle-upload" type="file" accept="image/png,image/jpeg" class="hidden" />
+        </label>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+        <!-- Supervised Panel -->
+        <div class="lg:col-span-5 card p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Supervised (250 nhãn)</span>
+              <span id="battle-sup-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <div id="battle-sup-pred" class="text-base font-bold text-slate-900 mb-3"></div>
+            <div class="h-56"><canvas id="battle-sup-chart"></canvas></div>
+          </div>
+          <div class="text-[11px] text-slate-500 border-t border-slate-100 pt-2 mt-2 mono">Checkpoint Seed 42 · Best Test Acc (10k): 47.33%</div>
+        </div>
+
+        <!-- Center Image Panel -->
+        <div class="lg:col-span-2 card p-4 flex flex-col items-center justify-center text-center gap-3">
+          <div id="battle-img-label" class="text-xs font-bold uppercase tracking-wider text-slate-500">Test Sample</div>
+          <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+            <img id="battle-img" class="w-32 h-32 pixelated rounded-lg" alt="sample" />
+          </div>
+          <div id="battle-gt-box" class="w-full py-2 px-3 rounded-lg bg-slate-900 text-white text-xs font-semibold"></div>
+          <div id="battle-upload-note" class="hidden text-[11px] text-slate-500 leading-snug">Ảnh đã được center-crop vuông và resize về 32×32 (miền CIFAR-10).</div>
+        </div>
+
+        <!-- FixMatch Panel -->
+        <div class="lg:col-span-5 card p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-700">FixMatch (250 nhãn + 49,750 không nhãn)</span>
+              <span id="battle-fm-badge" class="text-xs font-bold px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <div id="battle-fm-pred" class="text-base font-bold text-slate-900 mb-3"></div>
+            <div class="h-56"><canvas id="battle-fm-chart"></canvas></div>
+          </div>
+          <div class="text-[11px] text-slate-500 border-t border-slate-100 pt-2 mt-2 mono">Checkpoint Seed 42 (τ=0.90) · Best Test Acc (10k): 79.81%</div>
+        </div>
+      </div>
+
+      <div id="battle-stats-strip" class="card px-4 py-2.5 text-xs text-slate-700 flex flex-wrap items-center justify-between gap-2"></div>
+    </section>
+
+  </main>
+
+  <script>
+    // ===================== GLOBAL APP STATE =====================
+    const APP = {
+      meta: null,
+      batch: null,
+      results: null,
+      view: 'walkthrough',
+      step: 1,
+      tau: 0.90,
+      step2Slot: 0,
+      labFilter: 'borderline',
+      labSelectedSlot: 0,
+      resEpoch: 200,
+      resSubtab: 'covprec',
+      battlePtr: 0,
+      battleMode: 'fm_win',
+      battleCls: -1,
+      charts: {},
+      sampleCache: {},
+    };
+
+    function clsName(i) {
+      if (!APP.meta) return String(i);
+      return `${APP.meta.classes[i]} (${APP.meta.classes_vi[i]})`;
+    }
+
+    function destroyChart(key) {
+      if (APP.charts[key]) {
+        APP.charts[key].destroy();
+        delete APP.charts[key];
+      }
+    }
+
+    function renderMath(el, tex) {
+      if (window.katex && el) {
+        katex.render(tex, el, { displayMode: true, throwOnError: false });
+      } else if (el) {
+        el.textContent = tex;
+      }
+    }
+
+    // ===================== COMPUTE 448-BATCH STATS AT 60FPS =====================
+    function computeBatchStats(tau) {
+      const u = APP.batch.unlabeled;
+      let k = 0, correctKept = 0, sumCeKept = 0;
+      const bins = 20; // [0.0..1.0] step 0.05
+      const okBins = new Array(bins).fill(0);
+      const errBins = new Array(bins).fill(0);
+      const dropBins = new Array(bins).fill(0);
+
+      for (const s of u) {
+        const bi = Math.min(bins - 1, Math.floor(s.conf * bins));
+        if (s.conf >= tau) {
+          k++;
+          sumCeKept += s.ce_s;
+          if (s.correct) { correctKept++; okBins[bi]++; }
+          else { errBins[bi]++; }
+        } else {
+          dropBins[bi]++;
+        }
+      }
+      const lu448 = sumCeKept / u.length;
+      const luK = k > 0 ? sumCeKept / k : 0;
+      return {
+        k,
+        total: u.length,
+        cov: k / u.length,
+        prec: k > 0 ? correctKept / k : 0,
+        noiseCount: k - correctKept,
+        lu448,
+        luK,
+        okBins,
+        errBins,
+        dropBins,
+      };
+    }
+
+    // ===================== DATA LOADING =====================
+    async function loadInitialData() {
+      const [metaRes, batchRes] = await Promise.all([
+        fetch('/api/meta').then(r => r.json()),
+        fetch('/api/batch?seed=42').then(r => r.json()),
+      ]);
+      APP.meta = metaRes;
+      APP.batch = batchRes;
+
+      // Populate class dropdown in Battle view
+      const sel = document.getElementById('battle-cls');
+      APP.meta.classes.forEach((c, idx) => {
+        const opt = document.createElement('option');
+        opt.value = String(idx);
+        opt.textContent = `${c} (${APP.meta.classes_vi[idx]})`;
+        sel.appendChild(opt);
+      });
+
+      // Pick an interesting default borderline sample
+      const borderline = APP.batch.unlabeled.find(s => s.conf >= 0.82 && s.conf <= 0.92) || APP.batch.unlabeled[0];
+      APP.step2Slot = borderline.slot;
+      APP.labSelectedSlot = borderline.slot;
+
+      updateSvgBadge();
+      renderWalkthroughStep();
+    }
+
+    async function fetchSampleDetail(seed, slot) {
+      const key = `${seed}:${slot}`;
+      if (APP.sampleCache[key]) return APP.sampleCache[key];
+      const data = await fetch(`/api/batch/${seed}/sample/${slot}`).then(r => r.json());
+      APP.sampleCache[key] = data;
+      return data;
+    }
+
+    async function resampleBatch() {
+      const btn = document.getElementById('btn-resample');
+      btn.disabled = true;
+      btn.textContent = 'Đang chạy PyTorch...';
+      const nextSeed = (APP.batch ? APP.batch.seed : 42) + 1;
+      try {
+        APP.batch = await fetch(`/api/batch?seed=${nextSeed}`).then(r => r.json());
+        document.getElementById('batch-seed-badge').textContent = `batch seed=${nextSeed}`;
+        const borderline = APP.batch.unlabeled.find(s => s.conf >= 0.82 && s.conf <= 0.92) || APP.batch.unlabeled[0];
+        APP.step2Slot = borderline.slot;
+        APP.labSelectedSlot = borderline.slot;
+        updateSvgBadge();
+        if (APP.view === 'walkthrough') renderWalkthroughStep();
+        if (APP.view === 'lab') renderLabView();
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Lấy batch 64+448 mới';
+      }
+    }
+
+    function updateSvgBadge() {
+      if (!APP.batch) return;
+      const st = computeBatchStats(APP.tau);
+      const el = document.getElementById('svg-mask-stat');
+      if (el) el.textContent = `giữ ${st.k} / 448 (${(st.cov * 100).toFixed(1)}%)`;
+    }
+
+    // ===================== VIEW SWITCHING =====================
+    function setView(viewName) {
+      APP.view = viewName;
+      document.querySelectorAll('#main-nav .nav-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewName);
+      });
+      ['walkthrough', 'lab', 'results', 'battle'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.toggle('hidden', v !== viewName);
+      });
+      if (viewName === 'walkthrough') renderWalkthroughStep();
+      if (viewName === 'lab') renderLabView();
+      if (viewName === 'results') renderResultsView();
+      if (viewName === 'battle') renderBattleView();
+    }
+
+    // ===================== VIEW 1: 6-STEP WALKTHROUGH =====================
+    function setStep(stepNum) {
+      APP.step = Math.max(1, Math.min(6, stepNum));
+      document.querySelectorAll('#step-buttons .step-btn').forEach(b => {
+        b.classList.toggle('active', Number(b.dataset.step) === APP.step);
+      });
+      document.querySelectorAll('#pipeline-svg .svg-stage').forEach(g => {
+        const isHi = Number(g.dataset.stage) === APP.step;
+        g.classList.toggle('hi', isHi);
+        g.classList.toggle('dim', !isHi);
+      });
+      renderWalkthroughStep();
+    }
+
+    function drawHistogramChart(canvasId, chartKey, stats, tau) {
+      destroyChart(chartKey);
+      const ctx = document.getElementById(canvasId);
+      if (!ctx) return;
+      const labels = Array.from({ length: 20 }, (_, i) => `${(i * 0.05).toFixed(2)}`);
+
+      const tauLinePlugin = {
+        id: 'tauLine',
+        afterDatasetsDraw(chart) {
+          const { ctx, chartArea, scales } = chart;
+          const xPos = chartArea.left + tau * (chartArea.right - chartArea.left);
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#dc2626';
+          ctx.moveTo(xPos, chartArea.top);
+          ctx.lineTo(xPos, chartArea.bottom);
+          ctx.stroke();
+          ctx.fillStyle = '#dc2626';
+          ctx.font = '700 11px JetBrains Mono, monospace';
+          ctx.textAlign = xPos > chartArea.right - 65 ? 'right' : 'left';
+          ctx.fillText(`τ = ${tau.toFixed(2)}`, xPos + (xPos > chartArea.right - 65 ? -5 : 5), chartArea.top + 13);
+          ctx.restore();
+        }
+      };
+
+      APP.charts[chartKey] = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Bị loại (mask=0)', data: stats.dropBins, backgroundColor: '#cbd5e1', borderRadius: 2 },
+            { label: 'Giữ Đúng (mask=1)', data: stats.okBins, backgroundColor: '#10b981', borderRadius: 2 },
+            { label: 'Lọt Nhiễu Sai', data: stats.errBins, backgroundColor: '#e11d48', borderRadius: 2 },
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          animation: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: { mode: 'index', intersect: false }
+          },
+          scales: {
+            x: { stacked: true, grid: { display: false }, ticks: { maxTicksLimit: 10, font: { family: 'JetBrains Mono', size: 10 } } },
+            y: { stacked: true, grid: { color: '#f1f5f9' }, title: { display: true, text: 'Số ảnh', font: { size: 10, weight: '600' } }, ticks: { font: { size: 10 } } }
+          }
+        },
+        plugins: [tauLinePlugin]
+      });
+    }
+
+    async function renderWalkthroughStep() {
+      if (!APP.batch || !APP.meta) return;
+      const left = document.getElementById('step-left-panel');
+      const right = document.getElementById('step-right-panel');
+      const s = APP.step;
+
+      if (s === 1) {
+        const sp = APP.meta.split;
+        const thumbsHtml = APP.batch.labeled_preview.map(item => `
+          <div class="text-center">
+            <img src="${item.img}" class="w-12 h-12 pixelated rounded border border-slate-200 mx-auto" />
+            <div class="text-[10px] mono text-slate-600 mt-0.5 truncate">${APP.meta.classes[item.y]}</div>
+          </div>
+        `).join('');
+
+        left.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Cấu trúc 1 Training Batch thật: 64 Có Nhãn + 7 × 64 = 448 Không Nhãn</h3>
+              <span class="mono text-xs px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-semibold">μ = 7</span>
+            </div>
+            <!-- Visual Batch Proportion Bar -->
+            <div class="mb-3">
+              <div class="flex h-8 rounded-lg overflow-hidden border border-slate-200 text-xs font-bold mono">
+                <div style="width:12.5%" class="bg-blue-600 text-white flex items-center justify-center">64</div>
+                <div style="width:87.5%" class="bg-emerald-600 text-white flex items-center justify-center">7 × 64 = 448 ảnh không nhãn (87.5%)</div>
+              </div>
+              <div class="flex justify-between text-[11px] text-slate-500 mt-1 mono">
+                <span>Labeled x_l: [64, 3, 32, 32]</span>
+                <span>Unlabeled x_u: [448, 3, 32, 32] → Tổng 1 step = 512 ảnh</span>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5 mb-3">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-semibold">Tập có nhãn (Tách rời)</div>
+                <div class="text-base font-extrabold mono text-slate-900">250 ảnh</div>
+                <div class="text-[11px] text-slate-500">25 ảnh/lớp · ⌊250/64⌋ = 3 batch/vòng</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-semibold">Tập không nhãn</div>
+                <div class="text-base font-extrabold mono text-slate-900">49,750 ảnh</div>
+                <div class="text-[11px] text-slate-500">⌊49,750/448⌋ = <b>111 steps/epoch</b></div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[11px] text-slate-500 font-semibold">Ngân sách 200 Epoch</div>
+                <div class="text-base font-extrabold mono text-slate-900">22,200 steps</div>
+                <div class="text-[11px] text-slate-500">250 nhãn lặp vòng 37 lần/epoch</div>
+              </div>
+            </div>
+
+            <div class="text-xs font-semibold text-slate-700 mb-2">12 mẫu đầu từ batch 64 ảnh có nhãn (seed=${APP.batch.seed}):</div>
+            <div class="grid grid-cols-6 gap-2">${thumbsHtml}</div>
+          </div>
+        `;
+
+        right.innerHTML = `
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Tại sao phải chọn μ = 7 và lặp vòng 250 nhãn?</div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li>Tỷ lệ dữ liệu không nhãn / có nhãn là <b>49,750 : 250 ≈ 199 : 1</b>. Ghép <code>μB = 7 × 64 = 448</code> ảnh không nhãn vào mỗi batch giúp ước lượng gradient nhánh không nhãn ổn định, phương sai thấp mà vẫn vừa VRAM.</li>
+              <li><b>1 Epoch = 1 lượt quét trọn 49,750 ảnh không nhãn (111 steps)</b>. Tập 250 ảnh có nhãn được lặp vòng liên tục bằng <code>_cycle(labeled_loader)</code>.</li>
+              <li><b>Công bằng tuyệt đối với Supervised baseline:</b> Supervised cũng chạy đúng <b>111 steps/epoch</b> (22,200 steps) → giải thích rõ tại sao Supervised lặp đi lặp lại 250 ảnh và overfit nhanh ở ~46%.</li>
+            </ul>
+          </div>
+          <div class="code-box mono"><span class="cm"># src/training/trainer.py</span>
+steps_per_epoch = <span class="fn">len</span>(unlabeled_loader) <span class="cm"># 49750 // 448 = 111</span>
+x_l, y_l = <span class="fn">next</span>(lab_iter)               <span class="cm"># [64, 3, 32, 32], [64]</span>
+x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)       <span class="cm"># [448, 3, 32, 32] × 2</span>
+<span class="cm"># y_gt chỉ dùng hậu kiểm (no_grad), không vào loss!</span></div>
+        `;
+      }
+
+      else if (s === 2) {
+        const detail = await fetchSampleDetail(APP.batch.seed, APP.step2Slot);
+        left.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <h3 class="text-sm font-bold text-slate-900">Biến đổi song song 448 ảnh không nhãn → Weak (x_uw) &amp; Strong (x_us)</h3>
+              <button id="step2-next-sample" class="text-xs font-semibold px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">Đổi mẫu khác trong 448</button>
+            </div>
+            <div class="grid grid-cols-3 gap-3 mb-3">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 text-center">
+                <img src="${detail.orig_img}" class="w-24 h-24 pixelated rounded-lg mx-auto border border-slate-200" />
+                <div class="text-xs font-bold text-slate-900 mt-2">Ảnh gốc x_u</div>
+                <div class="text-[11px] mono text-slate-500">Slot #${detail.slot} · ${clsName(detail.y_gt)}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-center">
+                <img src="${detail.weak_img}" class="w-24 h-24 pixelated rounded-lg mx-auto border border-emerald-200" />
+                <div class="text-xs font-bold text-emerald-900 mt-2">Weak View x_uw</div>
+                <div class="text-[11px] text-emerald-700">Flip + Crop(32, pad=4)</div>
+              </div>
+              <div class="p-3 rounded-xl bg-cyan-50/60 border border-cyan-200 text-center">
+                <img src="${detail.strong_img}" class="w-24 h-24 pixelated rounded-lg mx-auto border border-cyan-200" />
+                <div class="text-xs font-bold text-cyan-900 mt-2">Strong View x_us</div>
+                <div class="text-[11px] text-cyan-700">+ColorJitter+Gray+Erasing</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5 text-xs">
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="font-bold text-emerald-800 mb-1">Weak Augmentation α(x_u)</div>
+                <div class="text-slate-600 leading-relaxed">Chỉ lật ngang &amp; dịch chuyển nhẹ 4 pixel để giữ nguyên cấu trúc vật thể → giúp mô hình sinh nhãn giả <b>chính xác nhất có thể</b>.</div>
+              </div>
+              <div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="font-bold text-cyan-800 mb-1">Strong Augmentation A(x_u)</div>
+                <div class="text-slate-600 leading-relaxed">Biến đổi mạnh màu sắc (<code>ColorJitter p=0.8</code>, <code>Grayscale p=0.2</code>) và che vùng ảnh (<code>RandomErasing p=0.5</code>) → ép mạng học đặc trưng bất biến.</div>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('step2-next-sample').onclick = () => {
+          APP.step2Slot = (APP.step2Slot + 7) % 448;
+          renderWalkthroughStep();
+        };
+
+        right.innerHTML = `
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Thứ tự biến đổi &amp; chuẩn hóa (src/data/transforms.py)</div>
+            <p class="text-xs text-slate-700 leading-relaxed mb-2">
+              Tất cả phép biến đổi đều <b>tường minh</b> (không dùng hộp đen RandAugment). Lưu ý quan trọng: <code>RandomErasing(value=0)</code> đặt <b>sau</b> <code>Normalize(mean, std)</code> nên vùng bị che tương đương giá trị trung bình của tập CIFAR-10.
+            </p>
+          </div>
+          <div class="code-box mono"><span class="cm"># src/data/transforms.py</span>
+<span class="kw">def</span> <span class="fn">strong_transform</span>():
+    <span class="kw">return</span> T.Compose([
+        T.RandomHorizontalFlip(),
+        T.RandomCrop(<span class="nm">32</span>, padding=<span class="nm">4</span>, padding_mode=<span class="nm">"reflect"</span>),
+        T.RandomApply([T.ColorJitter(<span class="nm">0.4, 0.4, 0.4, 0.1</span>)], p=<span class="nm">0.8</span>),
+        T.RandomGrayscale(p=<span class="nm">0.2</span>),
+        T.ToTensor(),
+        T.Normalize(CIFAR10_MEAN, CIFAR10_STD),
+        T.RandomErasing(p=<span class="nm">0.5</span>, scale=(<span class="nm">0.02, 0.25</span>), value=<span class="nm">0</span>),
+    ])</div>
+        `;
+      }
+
+      else if (s === 3) {
+        const detail = await fetchSampleDetail(APP.batch.seed, APP.step2Slot);
+        left.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-slate-900">Forward 448 ảnh Weak View dưới torch.no_grad() → Sinh nhãn giả ŷ</h3>
+              <button id="step3-next" class="text-xs font-semibold px-2.5 py-1 rounded-md border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer">Đổi mẫu soi</button>
+            </div>
+            <div class="grid grid-cols-12 gap-3 items-center mb-2">
+              <div class="col-span-3 text-center p-2.5 rounded-lg bg-slate-50 border border-slate-200">
+                <img src="${detail.weak_img}" class="w-20 h-20 pixelated rounded mx-auto border border-emerald-200" />
+                <div class="text-[11px] font-bold text-slate-800 mt-1.5">x_uw[${detail.slot}]</div>
+                <div class="text-[11px] mono text-blue-700 font-bold">conf = ${detail.conf.toFixed(3)}</div>
+                <div class="text-[11px] text-slate-500">ŷ = ${APP.meta.classes[detail.y_hat]}</div>
+              </div>
+              <div class="col-span-9 h-52"><canvas id="step3-prob-chart"></canvas></div>
+            </div>
+            <div class="text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 mono">
+              x_uw [448, 3, 32, 32] → SimpleCNN (no_grad) → logits_uw [448, 10] → softmax → conf [448], ŷ [448]
+            </div>
+          </div>
+        `;
+        document.getElementById('step3-next').onclick = () => {
+          APP.step2Slot = (APP.step2Slot + 11) % 448;
+          renderWalkthroughStep();
+        };
+
+        destroyChart('step3Prob');
+        APP.charts.step3Prob = new Chart(document.getElementById('step3-prob-chart'), {
+          type: 'bar',
+          data: {
+            labels: APP.meta.classes,
+            datasets: [{
+              label: 'p = softmax(logits_uw)',
+              data: detail.probs_weak,
+              backgroundColor: detail.probs_weak.map((_, i) => i === detail.y_hat ? '#2563eb' : '#cbd5e1'),
+              borderRadius: 4,
+            }]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, animation: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { min: 0, max: 1.05, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+              x: { grid: { display: false }, ticks: { font: { size: 10 } } }
+            }
+          }
+        });
+
+        right.innerHTML = `
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Công thức sinh nhãn giả &amp; Stop-Gradient</div>
+            <div id="step3-math" class="py-1"></div>
+            <p class="text-xs text-slate-700 leading-relaxed mt-1">
+              <b>Tại sao bắt buộc bọc <code>torch.no_grad()</code>?</b><br>
+              Nếu cho phép lan truyền ngược qua nhãn giả <code>ŷ</code>, mạng có thể tìm "đường tắt" đẩy cả nhánh Weak lẫn nhánh Strong về 1 lớp cố định (<i>representation collapse</i>) khiến loss về 0 mà không học được đặc trưng thật. Đồng thời <code>no_grad()</code> tiết kiệm ~50% VRAM kích hoạt.
+            </p>
+          </div>
+          <div class="code-box mono"><span class="cm"># src/ssl/fixmatch.py</span>
+<span class="kw">@torch.no_grad()</span>
+<span class="kw">def</span> <span class="fn">generate_pseudo_labels</span>(logits_weak):
+    probs = torch.<span class="fn">softmax</span>(logits_weak, dim=<span class="nm">1</span>) <span class="cm"># [448, 10]</span>
+    conf, pseudo_labels = probs.<span class="fn">max</span>(dim=<span class="nm">1</span>)  <span class="cm"># [448], [448]</span>
+    <span class="kw">return</span> conf, pseudo_labels</div>
+        `;
+        renderMath(document.getElementById('step3-math'), String.raw`p = \mathrm{softmax}(f_\theta(x_w)),\quad c = \max_k p_k,\quad \hat{y} = \arg\max_k p_k`);
+      }
+
+      else if (s === 4) {
+        const st = computeBatchStats(APP.tau);
+        left.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-slate-900">Lọc ngưỡng mask = (conf ≥ τ) trực tiếp trên 448 ảnh thật</h3>
+              <span id="s4-tau-lbl" class="mono text-sm font-extrabold text-blue-700">τ = ${APP.tau.toFixed(2)}</span>
+            </div>
+            <input id="s4-tau-slider" type="range" min="0.50" max="0.99" step="0.01" value="${APP.tau}" class="w-full mb-2" />
+            <div class="grid grid-cols-3 gap-2 mb-2.5 text-center">
+              <div class="p-2 rounded-lg bg-slate-50 border border-slate-200">
+                <div class="text-[10px] uppercase font-semibold text-slate-500">Giữ lại (mask=1)</div>
+                <div id="s4-k" class="text-base font-extrabold mono text-slate-900">${st.k} / 448</div>
+              </div>
+              <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200">
+                <div class="text-[10px] uppercase font-semibold text-emerald-700">PL Coverage</div>
+                <div id="s4-cov" class="text-base font-extrabold mono text-emerald-900">${(st.cov * 100).toFixed(1)}%</div>
+              </div>
+              <div class="p-2 rounded-lg bg-rose-50 border border-rose-200">
+                <div class="text-[10px] uppercase font-semibold text-rose-700">PL Precision (Hậu kiểm)</div>
+                <div id="s4-prec" class="text-base font-extrabold mono text-rose-900">${(st.prec * 100).toFixed(1)}% (${st.noiseCount} sai)</div>
+              </div>
+            </div>
+            <div class="h-44"><canvas id="s4-hist"></canvas></div>
+          </div>
+        `;
+        drawHistogramChart('s4-hist', 's4Hist', st, APP.tau);
+        document.getElementById('s4-tau-slider').oninput = (e) => {
+          APP.tau = parseFloat(e.target.value);
+          const nst = computeBatchStats(APP.tau);
+          document.getElementById('s4-tau-lbl').textContent = `τ = ${APP.tau.toFixed(2)}`;
+          document.getElementById('s4-k').textContent = `${nst.k} / 448`;
+          document.getElementById('s4-cov').textContent = `${(nst.cov * 100).toFixed(1)}%`;
+          document.getElementById('s4-prec').textContent = `${(nst.prec * 100).toFixed(1)}% (${nst.noiseCount} sai)`;
+          drawHistogramChart('s4-hist', 's4Hist', nst, APP.tau);
+          updateSvgBadge();
+        };
+
+        right.innerHTML = `
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Cân bằng Độ phủ vs Nhiễu (Confirmation Bias)</div>
+            <div id="step4-math" class="py-1"></div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4 leading-relaxed mt-1">
+              <li><b>Kéo τ cao (0.95):</b> lọc sạch gần hết nhiễu đỏ, PL Precision cao nhất nhưng bỏ phí nhiều mẫu hợp lệ (Coverage thấp).</li>
+              <li><b>Kéo τ thấp (0.80):</b> mở rộng Coverage tận dụng thêm ảnh không nhãn, nhưng bắt đầu lọt thêm mẫu sai (cột màu đỏ) gây <i>confirmation bias</i>.</li>
+              <li>Chuyển sang <b>Tab 2 (Lab Ngưỡng τ)</b> để bấm soi chi tiết từng ảnh trong vùng đỏ/xanh/xám!</li>
+            </ul>
+          </div>
+          <div class="code-box mono"><span class="cm"># src/ssl/fixmatch.py</span>
+mask = confidence.<span class="fn">ge</span>(fixed_threshold) <span class="cm"># BoolTensor [448]</span>
+<span class="cm"># Mẫu mask=False sẽ bị nhân 0 khi tính L_u</span></div>
+        `;
+        renderMath(document.getElementById('step4-math'), String.raw`m_j = \mathbb{1}[\max(p_j) \ge \tau] \in \{0, 1\},\quad j = 1 \dots 448`);
+      }
+
+      else if (s === 5) {
+        const rowsHtml = APP.meta.layers.map(l => `
+          <tr class="border-b border-slate-100 hover:bg-slate-50">
+            <td class="py-2 px-2.5 font-semibold text-slate-900">${l.name}</td>
+            <td class="py-2 px-2.5 text-slate-600">${l.ops}</td>
+            <td class="py-2 px-2.5 mono text-blue-700 font-semibold">${l.shape}</td>
+            <td class="py-2 px-2.5 mono text-right text-slate-700">${l.params > 0 ? l.params.toLocaleString() : '—'}</td>
+          </tr>
+        `).join('');
+
+        left.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2.5">
+              <h3 class="text-sm font-bold text-slate-900">Fused Forward Pass: cat([x_l (64), x_us (448)]) → [512, 3, 32, 32]</h3>
+              <span class="mono text-xs px-2 py-0.5 rounded bg-slate-900 text-white font-semibold">${APP.meta.total_params.toLocaleString()} params</span>
+            </div>
+            <div class="overflow-x-auto border border-slate-200 rounded-lg">
+              <table class="w-full text-xs">
+                <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-left">
+                  <tr>
+                    <th class="py-2 px-2.5">Tầng</th>
+                    <th class="py-2 px-2.5">Phép toán</th>
+                    <th class="py-2 px-2.5">Output Tensor Shape</th>
+                    <th class="py-2 px-2.5 text-right">Tham số</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+            <div class="mt-2.5 text-xs text-slate-600 bg-blue-50/70 border border-blue-200 rounded-lg px-3 py-2">
+              <b>Tách đầu ra:</b> <code>logits_l = logits_lus[:64]</code> (cho <b>L_s</b>) và <code>logits_us = logits_lus[64:]</code> (cho <b>L_u</b>) — dùng chung 100% trọng số <code>SimpleCNN</code>.
+            </div>
+          </div>
+        `;
+
+        right.innerHTML = `
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Tại sao gộp [64 + 448 = 512] thay vì gọi model() 2 lần rời?</div>
+            <ul class="text-xs text-slate-700 space-y-1.5 list-disc pl-4 leading-relaxed">
+              <li><b>Ổn định thống kê BatchNorm:</b> Tập có nhãn chỉ có 250 ảnh (lặp đi lặp lại). Nếu chạy riêng <code>model(x_l)</code> rồi <code>model(x_us)</code>, BatchNorm sẽ bị lệch phân phối (distribution shift) giữa 2 lượt forward. Gộp chung 512 ảnh giúp <code>running_mean / running_var</code> nhất quán.</li>
+              <li><b>Tận dụng GPU:</b> 1 kernel lớn <code>B=512</code> tối ưu băng thông GPU hơn 2 lượt nhỏ và dùng chung 1 đồ thị autograd.</li>
+              <li><b>Kiến trúc SimpleCNN thuần:</b> không skip-connection, chỉ 3 khối <code>2×[Conv3×3→BN→ReLU]+MaxPool</code> → dễ kiểm soát và loại bỏ nhiễu từ backbone lớn.</li>
+            </ul>
+          </div>
+          <div class="code-box mono"><span class="cm"># src/training/trainer.py</span>
+bs_l = x_l.<span class="fn">size</span>(<span class="nm">0</span>)                              <span class="cm"># 64</span>
+logits_lus = <span class="fn">model</span>(torch.<span class="fn">cat</span>([x_l, x_us], <span class="nm">0</span>))  <span class="cm"># [512, 10]</span>
+logits_l   = logits_lus[:bs_l]                  <span class="cm"># [64, 10]</span>
+logits_us  = logits_lus[bs_l:]                  <span class="cm"># [448, 10]</span></div>
+        `;
+      }
+
+      else if (s === 6) {
+        const st = computeBatchStats(APP.tau);
+        const lTot = APP.batch.loss_s + st.lu448;
+        left.innerHTML = `
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-slate-900">Hàm mất mát thật trên Batch hiện tại (so sánh chia 448 vs chia k)</h3>
+              <span id="s6-tau-lbl" class="mono text-sm font-extrabold text-blue-700">τ = ${APP.tau.toFixed(2)}</span>
+            </div>
+            <input id="s6-tau-slider" type="range" min="0.50" max="0.99" step="0.01" value="${APP.tau}" class="w-full mb-3" />
+
+            <div class="grid grid-cols-2 gap-3 mb-3">
+              <div class="p-3 rounded-xl bg-blue-50 border border-blue-200">
+                <div class="text-[11px] font-bold uppercase text-blue-800">1. Supervised Loss L_s (B = 64)</div>
+                <div class="text-2xl font-extrabold mono text-blue-950 mt-1">${APP.batch.loss_s.toFixed(4)}</div>
+                <div class="text-[11px] text-blue-700 mt-0.5">Độ chính xác trên batch 64 nhãn: ${(APP.batch.labeled_acc * 100).toFixed(1)}%</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-900 text-white">
+                <div class="text-[11px] font-bold uppercase text-sky-300">3. Tổng Loss L = L_s + 1.0 · L_u</div>
+                <div id="s6-ltot" class="text-2xl font-extrabold mono text-white mt-1">${lTot.toFixed(4)}</div>
+                <div class="text-[11px] text-slate-300 mt-0.5">SGD(lr=0.03, m=0.9, wd=5e-4) · Cosine 22,200 steps</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-emerald-50 border-2 border-emerald-500">
+                <div class="text-[11px] font-bold uppercase text-emerald-800">2A. L_u chuẩn FixMatch (chia μB = 448)</div>
+                <div id="s6-lu448" class="text-2xl font-extrabold mono text-emerald-950 mt-1">${st.lu448.toFixed(4)}</div>
+                <div id="s6-lu448-sub" class="text-[11px] text-emerald-700 mt-0.5">Tỉ lệ thuận Coverage = ${st.k}/448 (${(st.cov*100).toFixed(1)}%)</div>
+              </div>
+              <div class="p-3 rounded-xl bg-amber-50 border border-amber-300">
+                <div class="text-[11px] font-bold uppercase text-amber-800">2B. Nếu chia cho k = sum(mask)</div>
+                <div id="s6-luk" class="text-2xl font-extrabold mono text-amber-950 mt-1">${st.luK.toFixed(4)}</div>
+                <div class="text-[11px] text-amber-700 mt-0.5">Không tự giảm trọng số khi Coverage thấp!</div>
+              </div>
+            </div>
+          </div>
+        `;
+        document.getElementById('s6-tau-slider').oninput = (e) => {
+          APP.tau = parseFloat(e.target.value);
+          const nst = computeBatchStats(APP.tau);
+          document.getElementById('s6-tau-lbl').textContent = `τ = ${APP.tau.toFixed(2)}`;
+          document.getElementById('s6-lu448').textContent = nst.lu448.toFixed(4);
+          document.getElementById('s6-lu448-sub').textContent = `Tỉ lệ thuận Coverage = ${nst.k}/448 (${(nst.cov*100).toFixed(1)}%)`;
+          document.getElementById('s6-luk').textContent = nst.luK.toFixed(4);
+          document.getElementById('s6-ltot').textContent = (APP.batch.loss_s + nst.lu448).toFixed(4);
+          updateSvgBadge();
+        };
+
+        right.innerHTML = `
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 mb-1">Tại sao chia cho μB = 448 thay vì sum(mask)?</div>
+            <div id="step6-math" class="py-1"></div>
+            <p class="text-xs text-slate-700 leading-relaxed mt-1">
+              Đây là chi tiết thiết kế tinh tế nhất của FixMatch: khi kéo <code>τ → 0.99</code> (hoặc ở các epoch đầu khi model còn yếu), chỉ vài mẫu vượt ngưỡng. Chia cho <b>448 cố định</b> tự động tạo <b>hiệu ứng warm-up tự nhiên</b> (<code>L_u ≈ 0</code> khi coverage thấp) để nhánh có nhãn <code>L_s</code> dẫn dắt an toàn, sau đó mới tăng dần trọng lượng <code>L_u</code> khi model tự tin hơn.
+            </p>
+          </div>
+          <div class="code-box mono"><span class="cm"># src/ssl/fixmatch.py</span>
+loss_each = F.<span class="fn">cross_entropy</span>(logits_us, pseudo_labels, reduction=<span class="nm">"none"</span>)
+loss_u = (loss_each * mask.<span class="fn">float</span>()).<span class="fn">mean</span>() <span class="cm"># chia cho μB = 448!</span>
+loss   = loss_s + lambda_u * loss_u
+loss.<span class="fn">backward</span>(); optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>()</div>
+        `;
+        renderMath(document.getElementById('step6-math'), String.raw`\mathcal{L}_u = \frac{1}{448}\sum_{j=1}^{448}\mathbb{1}[\max(p_j)\ge\tau]\;\mathrm{CE}\!\left(f_\theta(x_{s,j}),\,\hat{y}_j\right)`);
+      }
+    }
+
+    // ===================== VIEW 2: 448-IMAGE LAB =====================
+    async function renderLabView() {
+      if (!APP.batch) return;
+      document.getElementById('lab-tau').value = APP.tau;
+      updateLabAt60fps();
+      await inspectLabSample(APP.labSelectedSlot);
+    }
+
+    async function updateLabAt60fps() {
+      const st = computeBatchStats(APP.tau);
+      document.getElementById('lab-tau-val').textContent = `τ = ${APP.tau.toFixed(2)}`;
+      document.getElementById('lab-k').textContent = `${st.k} / 448`;
+      document.getElementById('lab-cov').textContent = `Coverage: ${(st.cov * 100).toFixed(1)}%`;
+      document.getElementById('lab-prec').textContent = st.k > 0 ? `${(st.prec * 100).toFixed(1)}%` : '—';
+      document.getElementById('lab-noise').textContent = `Nhiễu sai: ${st.noiseCount} ảnh`;
+      document.getElementById('lab-lu-448').textContent = st.lu448.toFixed(4);
+      document.getElementById('lab-lu-k').textContent = st.luK.toFixed(4);
+
+      drawHistogramChart('lab-hist-chart', 'labHist', st, APP.tau);
+      updateSvgBadge();
+
+      // Filter slots for thumbnail grid
+      const u = APP.batch.unlabeled;
+      let filtered = [];
+      if (APP.labFilter === 'borderline') {
+        filtered = u.filter(s => Math.abs(s.conf - APP.tau) <= 0.06).sort((a, b) => Math.abs(a.conf - APP.tau) - Math.abs(b.conf - APP.tau));
+      } else if (APP.labFilter === 'noise') {
+        filtered = u.filter(s => s.conf >= APP.tau && !s.correct).sort((a, b) => b.conf - a.conf);
+      } else if (APP.labFilter === 'keep_ok') {
+        filtered = u.filter(s => s.conf >= APP.tau && s.correct).sort((a, b) => a.conf - b.conf);
+      } else if (APP.labFilter === 'dropped') {
+        filtered = u.filter(s => s.conf < APP.tau).sort((a, b) => b.conf - a.conf);
+      } else {
+        filtered = u;
+      }
+
+      document.getElementById('lab-filter-count').textContent = `${filtered.length} / 448 ảnh khớp`;
+      const shown = filtered.slice(0, 24);
+      const grid = document.getElementById('lab-thumb-grid');
+      if (shown.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-xs text-slate-500 py-6 text-center">Không có ảnh nào trong nhóm này ở mức τ = ${APP.tau.toFixed(2)}.</div>`;
+        return;
+      }
+
+      const slotsParam = shown.map(s => s.slot).join(',');
+      const thumbs = await fetch(`/api/batch/${APP.batch.seed}/thumbs?slots=${slotsParam}`).then(r => r.json());
+
+      grid.innerHTML = shown.map(s => {
+        const kept = s.conf >= APP.tau;
+        const cls = kept ? (s.correct ? 'keep-ok' : 'keep-err') : 'drop';
+        const sel = s.slot === APP.labSelectedSlot ? 'selected' : '';
+        return `
+          <div class="thumb-tile ${cls} ${sel}" onclick="inspectLabSample(${s.slot})">
+            <img src="${thumbs[String(s.slot)]}" class="w-full aspect-square pixelated rounded" />
+            <div class="text-[10px] mono font-bold text-center mt-0.5 text-slate-800">${s.conf.toFixed(2)}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function inspectLabSample(slot) {
+      APP.labSelectedSlot = slot;
+      document.querySelectorAll('#lab-thumb-grid .thumb-tile').forEach(el => {
+        el.classList.toggle('selected', el.getAttribute('onclick') === `inspectLabSample(${slot})`);
+      });
+      const d = await fetchSampleDetail(APP.batch.seed, slot);
+      const kept = d.conf >= APP.tau;
+
+      document.getElementById('insp-title').textContent = `Mẫu Unlabeled #${d.slot} (Test ID #${d.idx})`;
+      document.getElementById('insp-sub').textContent = `Nhãn giả ŷ = ${clsName(d.y_hat)} · Nhãn ẩn = ${clsName(d.y_gt)}`;
+      const badge = document.getElementById('insp-badge');
+      if (kept && d.correct) {
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = 'GIỮ · ĐÚNG (mask=1)';
+      } else if (kept && !d.correct) {
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-rose-100 text-rose-800';
+        badge.textContent = 'GIỮ · NHIỄU SAI';
+      } else {
+        badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-slate-200 text-slate-700';
+        badge.textContent = 'BỊ LOẠI (mask=0)';
+      }
+
+      document.getElementById('insp-orig').src = d.orig_img;
+      document.getElementById('insp-weak').src = d.weak_img;
+      document.getElementById('insp-strong').src = d.strong_img;
+
+      // Top-5 weak vs strong comparison chart
+      const top5 = d.probs_weak.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v).slice(0, 5);
+      destroyChart('inspProb');
+      APP.charts.inspProb = new Chart(document.getElementById('insp-prob-chart'), {
+        type: 'bar',
+        data: {
+          labels: top5.map(t => APP.meta.classes[t.i]),
+          datasets: [
+            { label: 'Weak View (sinh ŷ)', data: top5.map(t => d.probs_weak[t.i]), backgroundColor: '#2563eb', borderRadius: 4 },
+            { label: 'Strong View (ép khớp ŷ)', data: top5.map(t => d.probs_strong[t.i]), backgroundColor: '#06b6d4', borderRadius: 4 },
+          ]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 10 } } },
+          scales: {
+            x: { min: 0, max: 1.05, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+            y: { grid: { display: false }, ticks: { font: { size: 11, weight: '600' } } }
+          }
+        }
+      });
+
+      const contrib = kept ? (d.ce_s / 448).toFixed(5) : '0.00000';
+      document.getElementById('insp-math').innerHTML = `
+        <b>Tính toán cho mẫu #${d.slot} ở τ = ${APP.tau.toFixed(2)}:</b><br>
+        • <code>conf(x_w) = ${d.conf.toFixed(4)}</code> ${kept ? '≥' : '&lt;'} <code>${APP.tau.toFixed(2)}</code> → <code>mask = ${kept ? 1 : 0}</code><br>
+        • <code>CE(model(x_s), ŷ) = ${d.ce_s.toFixed(4)}</code> → Đóng góp vào <code>L_u (÷448)</code> = <b>${contrib}</b>
+      `;
+    }
+
+    // ===================== VIEW 3: 200-EPOCH RESULTS =====================
+    async function renderResultsView() {
+      if (!APP.results) {
+        APP.results = await fetch('/api/results').then(r => r.json());
+      }
+      renderResAccChart();
+      renderResRightPanel();
+    }
+
+    function sliceByEpoch(c, maxEp) {
+      const idx = c.epoch.findIndex(e => e > maxEp);
+      const end = idx === -1 ? c.epoch.length : idx;
+      return {
+        epoch: c.epoch.slice(0, end),
+        test_acc: c.test_acc.slice(0, end),
+        pl_cov: c.pl_cov.slice(0, end),
+        pl_prec: c.pl_prec.slice(0, end),
+        lr: c.lr.slice(0, end),
+        loss_s: c.loss_s.slice(0, end),
+        loss_u: c.loss_u.slice(0, end),
+      };
+    }
+
+    function renderResAccChart() {
+      const c = APP.results.curves;
+      const ep = APP.resEpoch;
+      document.getElementById('res-epoch-val').textContent = `${ep}/200`;
+      destroyChart('resAcc');
+
+      const defs = [
+        ['sup_250', 'Supervised (250)', '#64748b', [6, 4]],
+        ['fm_t095_250', 'FixMatch τ=0.95', '#3b82f6', []],
+        ['fm_t090_250', 'FixMatch τ=0.90', '#0ea5e9', []],
+        ['fm_t085_250', 'FixMatch τ=0.85', '#10b981', []],
+        ['fm_t080_250', 'FixMatch τ=0.80', '#f59e0b', []],
+      ];
+      const datasets = defs.map(([k, label, color, dash]) => {
+        const sl = sliceByEpoch(c[k], ep);
+        return {
+          label,
+          data: sl.epoch.map((x, i) => ({ x, y: sl.test_acc[i] })),
+          borderColor: color,
+          borderDash: dash,
+          borderWidth: k === 'fm_t085_250' ? 2.5 : 2,
+          pointRadius: 0,
+          tension: 0.15,
+        };
+      });
+
+      APP.charts.resAcc = new Chart(document.getElementById('res-acc-chart'), {
+        type: 'line',
+        data: { datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false, animation: false,
+          interaction: { mode: 'nearest', axis: 'x', intersect: false },
+          plugins: { legend: { position: 'bottom', labels: { font: { size: 11 }, boxWidth: 14 } } },
+          scales: {
+            x: { type: 'linear', min: 1, max: 200, title: { display: true, text: 'Epoch', font: { size: 11, weight: '600' } }, grid: { color: '#f1f5f9' } },
+            y: { min: 25, max: 85, title: { display: true, text: 'Test Accuracy (%)', font: { size: 11, weight: '600' } }, grid: { color: '#f1f5f9' } }
+          }
+        }
+      });
+
+      const supS = sliceByEpoch(c.sup_250, ep);
+      const fmS = sliceByEpoch(c.fm_t085_250, ep);
+      const vSup = supS.test_acc[supS.test_acc.length - 1];
+      const vFm = fmS.test_acc[fmS.test_acc.length - 1];
+      document.getElementById('res-acc-caption').innerHTML = `
+        Tại <b>Epoch ${ep}</b>: Supervised = <b>${vSup.toFixed(1)}%</b> (bão hòa sớm do overfit 250 ảnh) ·
+        FixMatch τ=0.85 = <b>${vFm.toFixed(1)}%</b> (<span class="text-emerald-700 font-bold">+${(vFm - vSup).toFixed(1)}%</span>).
+      `;
+    }
+
+    function renderResRightPanel() {
+      const panel = document.getElementById('res-right-panel');
+      const sub = APP.resSubtab;
+      const ep = APP.resEpoch;
+      destroyChart('resRight');
+
+      if (sub === 'covprec') {
+        panel.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-900">Độ phủ (nét liền) &amp; Độ chính xác nhãn giả (nét đứt)</h3>
+            <span class="text-xs text-slate-500">Seed 42</span>
+          </div>
+          <div class="h-80"><canvas id="res-right-chart"></canvas></div>
+          <div class="mt-2.5 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+            Hạ τ từ <b>0.95 → 0.80</b>: Độ phủ tăng mạnh (<b>78.4% → 91.1%</b>), PL Precision chỉ giảm nhẹ (<b>85.2% → 81.3%</b>) → cải thiện ròng Test Acc.
+          </div>
+        `;
+        const c = APP.results.curves;
+        const datasets = [];
+        for (const [k, name, color] of [['fm_t095_250', 'τ=0.95', '#3b82f6'], ['fm_t085_250', 'τ=0.85', '#10b981'], ['fm_t080_250', 'τ=0.80', '#f59e0b']]) {
+          const sl = sliceByEpoch(c[k], ep);
+          datasets.push({ label: `Cov ${name}`, data: sl.epoch.map((x, i) => ({ x, y: sl.pl_cov[i] })), borderColor: color, borderWidth: 2.2, pointRadius: 0 });
+          datasets.push({ label: `Prec ${name}`, data: sl.epoch.map((x, i) => ({ x, y: sl.pl_prec[i] })), borderColor: color, borderDash: [4, 4], borderWidth: 1.8, pointRadius: 0 });
+        }
+        APP.charts.resRight = new Chart(document.getElementById('res-right-chart'), {
+          type: 'line', data: { datasets },
+          options: {
+            responsive: true, maintainAspectRatio: false, animation: false,
+            plugins: { legend: { position: 'bottom', labels: { font: { size: 10 }, boxWidth: 12 } } },
+            scales: {
+              x: { type: 'linear', min: 1, max: 200, title: { display: true, text: 'Epoch', font: { size: 11, weight: '600' } }, grid: { color: '#f1f5f9' } },
+              y: { min: 0, max: 100, title: { display: true, text: 'Tỉ lệ (%)', font: { size: 11, weight: '600' } }, grid: { color: '#f1f5f9' } }
+            }
+          }
+        });
+      }
+
+      else if (sub === 'lr') {
+        panel.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-900">Lịch Cosine LR (22,200 steps) &amp; Loss FixMatch τ=0.85</h3>
+            <span class="text-xs mono text-slate-500">lr_0 = 0.03 → 0</span>
+          </div>
+          <div class="h-80"><canvas id="res-right-chart"></canvas></div>
+          <div class="mt-2.5 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+            <code>L_s</code> tụt về ~0.001 rất sớm, còn <code>L_u</code> tiếp tục giảm đều đến epoch 200 nhờ Cosine LR hạ mượt giúp mô hình tinh chỉnh ranh giới quyết định.
+          </div>
+        `;
+        const sl = sliceByEpoch(APP.results.curves.fm_t085_250, ep);
+        APP.charts.resRight = new Chart(document.getElementById('res-right-chart'), {
+          type: 'line',
+          data: {
+            datasets: [
+              { label: 'L_sup (64 nhãn)', data: sl.epoch.map((x, i) => ({ x, y: sl.loss_s[i] })), borderColor: '#2563eb', borderWidth: 2, pointRadius: 0, yAxisID: 'y' },
+              { label: 'L_unsup (÷448)', data: sl.epoch.map((x, i) => ({ x, y: sl.loss_u[i] })), borderColor: '#10b981', borderWidth: 2.2, pointRadius: 0, yAxisID: 'y' },
+              { label: 'Cosine LR', data: sl.epoch.map((x, i) => ({ x, y: sl.lr[i] })), borderColor: '#f59e0b', borderDash: [5, 3], borderWidth: 2, pointRadius: 0, yAxisID: 'y1' },
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false, animation: false,
+            plugins: { legend: { position: 'bottom', labels: { font: { size: 11 } } } },
+            scales: {
+              x: { type: 'linear', min: 1, max: 200, grid: { color: '#f1f5f9' } },
+              y: { position: 'left', title: { display: true, text: 'Loss', font: { size: 11 } }, grid: { color: '#f1f5f9' } },
+              y1: { position: 'right', min: 0, max: 0.032, title: { display: true, text: 'Learning Rate', font: { size: 11 } }, grid: { drawOnChartArea: false } }
+            }
+          }
+        });
+      }
+
+      else if (sub === 'seeds') {
+        const rows = APP.results.summary_3seeds.map(r => `
+          <tr class="border-b border-slate-100 ${r.method === 'fm_t080_250' ? 'bg-emerald-50/70 font-semibold' : ''}">
+            <td class="py-2.5 px-2.5 text-slate-900 font-semibold">${r.label}</td>
+            <td class="py-2.5 px-2 mono text-right">${r.s42.toFixed(2)}%</td>
+            <td class="py-2.5 px-2 mono text-right">${r.s123.toFixed(2)}%</td>
+            <td class="py-2.5 px-2 mono text-right">${r.s2026.toFixed(2)}%</td>
+            <td class="py-2.5 px-2 mono text-right font-bold text-slate-900">${r.mean.toFixed(2)} ± ${r.std.toFixed(2)}%</td>
+            <td class="py-2.5 px-2 mono text-right text-emerald-700">${r.pl_cov !== null ? r.pl_cov.toFixed(1) + '%' : '—'}</td>
+          </tr>
+        `).join('');
+        panel.innerHTML = `
+          <h3 class="text-sm font-bold text-slate-900 mb-3">Bảng tổng hợp 3 Seeds (42, 123, 2026) — Best Test Accuracy</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th class="py-2 px-2.5 text-left">Phương pháp</th>
+                  <th class="py-2 px-2 text-right">Seed 42</th>
+                  <th class="py-2 px-2 text-right">Seed 123</th>
+                  <th class="py-2 px-2 text-right">Seed 2026</th>
+                  <th class="py-2 px-2 text-right">Mean ± Std</th>
+                  <th class="py-2 px-2 text-right">Coverage</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+          <div class="mt-3 text-xs text-slate-600 bg-slate-50 border border-slate-200 rounded-lg p-3 leading-relaxed">
+            <b>Insight độ nhạy theo Seed:</b> Seed 2026 thấp hơn Seed 42/123 (~7%) ở cả 4 ngưỡng τ — phản ánh đặc trưng kinh điển của SSL cực ít nhãn (25 ảnh/lớp phụ thuộc mạnh vào tính đại diện của mẫu có nhãn ban đầu).
+          </div>
+        `;
+      }
+
+      else if (sub === 'perclass') {
+        const rows = APP.results.per_class.map(c => `
+          <tr class="border-b border-slate-100">
+            <td class="py-1.5 px-2 font-semibold text-slate-900">${c.name} <span class="text-slate-400 font-normal">(${c.name_vi})</span></td>
+            <td class="py-1.5 px-2 mono text-right text-slate-600">${c.sup_acc.toFixed(1)}%</td>
+            <td class="py-1.5 px-2 mono text-right font-bold text-slate-900">${c.fm85_acc.toFixed(1)}%</td>
+            <td class="py-1.5 px-2 mono text-right font-bold text-emerald-700">+${c.gain.toFixed(1)}%</td>
+            <td class="py-1.5 px-2">
+              <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                <div class="bg-emerald-500 h-2 rounded-full" style="width:${c.fm85_acc}%"></div>
+              </div>
+            </td>
+            <td class="py-1.5 px-2 mono text-right text-xs text-slate-600">${c.cov95.toFixed(0)}→${c.cov85.toFixed(0)}%</td>
+          </tr>
+        `).join('');
+        panel.innerHTML = `
+          <h3 class="text-sm font-bold text-slate-900 mb-2.5">Hiệu năng từng lớp CIFAR-10 (Seed 42 · Epoch 200)</h3>
+          <div class="overflow-x-auto border border-slate-200 rounded-lg">
+            <table class="w-full text-xs">
+              <thead class="bg-slate-50 border-b border-slate-200 text-slate-600">
+                <tr>
+                  <th class="py-1.5 px-2 text-left">Lớp</th>
+                  <th class="py-1.5 px-2 text-right">Sup</th>
+                  <th class="py-1.5 px-2 text-right">FM 0.85</th>
+                  <th class="py-1.5 px-2 text-right">Tăng</th>
+                  <th class="py-1.5 px-2 w-24">Trực quan</th>
+                  <th class="py-1.5 px-2 text-right">Cov 95→85</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      else if (sub === 'cm') {
+        const cm = APP.results.cm_fm85;
+        const shortN = APP.meta.classes.map(c => c.slice(0, 4));
+        let gridHtml = `<div class="grid grid-cols-11 gap-0.5 text-[10px] mono"><div></div>`;
+        shortN.forEach(n => gridHtml += `<div class="text-center font-bold text-slate-500 py-0.5">${n}</div>`);
+        for (let i = 0; i < 10; i++) {
+          gridHtml += `<div class="font-bold text-slate-600 pr-1 flex items-center justify-end">${shortN[i]}</div>`;
+          for (let j = 0; j < 10; j++) {
+            const v = cm[i][j];
+            const ratio = Math.min(1, v / 960);
+            const bg = i === j
+              ? `rgba(16, 185, 129, ${(0.12 + ratio * 0.82).toFixed(2)})`
+              : (v >= 80 ? `rgba(225, 29, 72, ${(0.18 + Math.min(1, v / 250) * 0.65).toFixed(2)})` : `rgba(148, 163, 184, ${(v / 250).toFixed(2)})`);
+            const txt = (i === j && ratio > 0.55) || (i !== j && v >= 150) ? '#ffffff' : '#0f172a';
+            gridHtml += `<div class="cm-cell" style="background:${bg};color:${txt};" title="${APP.meta.classes[i]} → ${APP.meta.classes[j]}: ${v}">${v}</div>`;
+          }
+        }
+        gridHtml += `</div>`;
+
+        const top3 = APP.results.top_confusions.slice(0, 3).map(p => `<code>${p.true}→${p.pred}</code> (${p.count})`).join(' · ');
+        panel.innerHTML = `
+          <div class="flex items-center justify-between mb-2">
+            <h3 class="text-sm font-bold text-slate-900">Ma trận nhầm lẫn — FixMatch τ=0.85 (Seed 42, 10k Test)</h3>
+            <span class="text-[11px] text-slate-500">Hàng: Thật · Cột: Dự đoán</span>
+          </div>
+          ${gridHtml}
+          <div class="mt-2.5 text-xs text-rose-900 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
+            <b>Top nhầm lẫn lớn nhất:</b> ${top3}. Riêng cặp <b>cat ↔ dog</b> chiếm <b>381 ảnh (~19% tổng lỗi toàn mô hình)</b>.
+          </div>
+        `;
+      }
+    }
+
+    // ===================== VIEW 4: BATTLE =====================
+    function drawBattleBar(canvasId, chartKey, probs, trueIdx, accent) {
+      destroyChart(chartKey);
+      const top5 = probs.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v).slice(0, 5);
+      APP.charts[chartKey] = new Chart(document.getElementById(canvasId), {
+        type: 'bar',
+        data: {
+          labels: top5.map(t => APP.meta.classes[t.i]),
+          datasets: [{
+            data: top5.map(t => t.v),
+            backgroundColor: top5.map(t => (trueIdx !== null && t.i === trueIdx) ? '#10b981' : (t.i === top5[0].i ? accent : '#cbd5e1')),
+            borderRadius: 5,
+          }]
+        },
+        options: {
+          indexAxis: 'y', responsive: true, maintainAspectRatio: false, animation: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { min: 0, max: 1.05, grid: { color: '#f1f5f9' }, ticks: { font: { family: 'JetBrains Mono', size: 10 } } },
+            y: { grid: { display: false }, ticks: { font: { size: 11.5, weight: '600' } } }
+          }
+        }
+      });
+    }
+
+    async function renderBattleView() {
+      const data = await fetch(`/api/battle?mode=${APP.battleMode}&cls=${APP.battleCls}&ptr=${APP.battlePtr}`).then(r => r.json());
+      const st = data.stats;
+      document.getElementById('battle-upload-note').classList.add('hidden');
+      document.getElementById('battle-stats-strip').innerHTML = `
+        <span><b>Thống kê khách quan trên ${st.n_eval.toLocaleString()} ảnh Test (Seed 42):</b></span>
+        <span class="mono">Supervised: <b>${st.sup_acc}%</b> · FixMatch: <b class="text-emerald-700">${st.fm_acc}%</b> · FixMatch sửa đúng lỗi Sup: <b>${st.fm_wins}</b> · Sup đúng / FM sai: <b>${st.sup_wins}</b> (tỉ lệ <b>${st.win_ratio}×</b>)</span>
+      `;
+
+      if (!data.sample) {
+        document.getElementById('battle-counter').textContent = '0 mẫu khớp';
+        return;
+      }
+      document.getElementById('battle-counter').textContent = `${data.ptr + 1} / ${data.count} mẫu`;
+      const s = data.sample;
+      document.getElementById('battle-img-label').textContent = `CIFAR-10 Test #${s.test_id}`;
+      document.getElementById('battle-img').src = s.img;
+      document.getElementById('battle-gt-box').textContent = `Nhãn thật: ${clsName(s.y_true)}`;
+
+      const supOk = s.sup_pred === s.y_true;
+      const fmOk = s.fm_pred === s.y_true;
+
+      const sb = document.getElementById('battle-sup-badge');
+      sb.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${supOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      sb.textContent = supOk ? 'ĐÚNG' : 'SAI';
+      document.getElementById('battle-sup-pred').textContent = `${clsName(s.sup_pred)} — ${(Math.max(...s.sup_probs) * 100).toFixed(1)}%`;
+      drawBattleBar('battle-sup-chart', 'battleSup', s.sup_probs, s.y_true, '#e11d48');
+
+      const fb = document.getElementById('battle-fm-badge');
+      fb.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${fmOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+      fb.textContent = fmOk ? 'ĐÚNG' : 'SAI';
+      document.getElementById('battle-fm-pred').textContent = `${clsName(s.fm_pred)} — ${(Math.max(...s.fm_probs) * 100).toFixed(1)}%`;
+      drawBattleBar('battle-fm-chart', 'battleFm', s.fm_probs, s.y_true, '#2563eb');
+    }
+
+    async function handleUpload(file) {
+      const fd = new FormData();
+      fd.append('file', file);
+      const res = await fetch('/api/upload', { method: 'POST', body: fd }).then(r => r.json());
+      document.getElementById('battle-img-label').textContent = 'Ảnh tải lên (32×32)';
+      document.getElementById('battle-img').src = res.crop_img;
+      document.getElementById('battle-gt-box').textContent = 'Ảnh ngoài tập CIFAR-10';
+      document.getElementById('battle-upload-note').classList.remove('hidden');
+
+      document.getElementById('battle-sup-badge').className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-700';
+      document.getElementById('battle-sup-badge').textContent = 'DỰ ĐOÁN';
+      document.getElementById('battle-sup-pred').textContent = `${clsName(res.sup_pred)} — ${(Math.max(...res.sup_probs) * 100).toFixed(1)}%`;
+      drawBattleBar('battle-sup-chart', 'battleSup', res.sup_probs, null, '#64748b');
+
+      document.getElementById('battle-fm-badge').className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+      document.getElementById('battle-fm-badge').textContent = 'DỰ ĐOÁN';
+      document.getElementById('battle-fm-pred').textContent = `${clsName(res.fm_pred)} — ${(Math.max(...res.fm_probs) * 100).toFixed(1)}%`;
+      drawBattleBar('battle-fm-chart', 'battleFm', res.fm_probs, null, '#10b981');
+    }
+
+    // ===================== EVENT BINDINGS =====================
+    document.querySelectorAll('#main-nav .nav-tab').forEach(btn => {
+      btn.addEventListener('click', () => setView(btn.dataset.view));
+    });
+    document.querySelectorAll('#step-buttons .step-btn').forEach(btn => {
+      btn.addEventListener('click', () => setStep(Number(btn.dataset.step)));
+    });
+    document.getElementById('step-prev').addEventListener('click', () => setStep(APP.step - 1));
+    document.getElementById('step-next').addEventListener('click', () => setStep(APP.step + 1));
+    document.getElementById('btn-resample').addEventListener('click', resampleBatch);
+
+    document.getElementById('lab-tau').addEventListener('input', (e) => {
+      APP.tau = parseFloat(e.target.value);
+      updateLabAt60fps();
+      inspectLabSample(APP.labSelectedSlot);
+    });
+    document.querySelectorAll('#lab-filter-pills .pill-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        APP.labFilter = btn.dataset.filter;
+        document.querySelectorAll('#lab-filter-pills .pill-filter').forEach(b => b.classList.toggle('active', b === btn));
+        updateLabAt60fps();
+      });
+    });
+
+    document.getElementById('res-epoch-slider').addEventListener('input', (e) => {
+      APP.resEpoch = parseInt(e.target.value, 10);
+      renderResAccChart();
+      if (APP.resSubtab === 'covprec' || APP.resSubtab === 'lr') renderResRightPanel();
+    });
+    document.querySelectorAll('#res-subtabs .pill-filter').forEach(btn => {
+      btn.addEventListener('click', () => {
+        APP.resSubtab = btn.dataset.sub;
+        document.querySelectorAll('#res-subtabs .pill-filter').forEach(b => b.classList.toggle('active', b === btn));
+        renderResRightPanel();
+      });
+    });
+
+    document.getElementById('battle-mode').addEventListener('change', (e) => {
+      APP.battleMode = e.target.value;
+      APP.battlePtr = 0;
+      renderBattleView();
+    });
+    document.getElementById('battle-cls').addEventListener('change', (e) => {
+      APP.battleCls = parseInt(e.target.value, 10);
+      APP.battlePtr = 0;
+      renderBattleView();
+    });
+    document.getElementById('battle-prev').addEventListener('click', () => {
+      APP.battlePtr = Math.max(0, APP.battlePtr - 1);
+      renderBattleView();
+    });
+    document.getElementById('battle-next').addEventListener('click', () => {
+      APP.battlePtr += 1;
+      renderBattleView();
+    });
+    document.getElementById('battle-upload').addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) handleUpload(e.target.files[0]);
+    });
+
+    // Keyboard shortcuts for smooth presentation (1-4 switch view, Left/Right step)
+    document.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(e.target.tagName)) return;
+      if (e.key === '1') setView('walkthrough');
+      if (e.key === '2') setView('lab');
+      if (e.key === '3') setView('results');
+      if (e.key === '4') setView('battle');
+      if (APP.view === 'walkthrough') {
+        if (e.key === 'ArrowRight') setStep(APP.step + 1);
+        if (e.key === 'ArrowLeft') setStep(APP.step - 1);
+      } else if (APP.view === 'battle') {
+        if (e.key === 'ArrowRight') { APP.battlePtr += 1; renderBattleView(); }
+        if (e.key === 'ArrowLeft') { APP.battlePtr = Math.max(0, APP.battlePtr - 1); renderBattleView(); }
+      }
+    });
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', loadInitialData);
+  </script>
+</body>
+</html>

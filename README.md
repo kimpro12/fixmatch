@@ -169,15 +169,15 @@ python scripts/evaluate.py --checkpoint outputs/<run>/checkpoint_best.pt
 # Chạy toàn bộ unit test và smoke test
 python -m pytest -q
 
-# Chạy Web Demo tương tác (Streamlit, chạy mượt trên CPU)
-streamlit run demo_app.py
+# Chạy Web Demo tương tác (FastAPI + SPA, chạy mượt trên CPU ở 60fps)
+uvicorn web_demo:app --host 0.0.0.0 --port 8501
 ```
 
-Web demo ([demo_app.py](demo_app.py)) gồm 4 tab trực quan toàn bộ quy trình (full training flow):
-1. **Kiến trúc & Full Flow:** sơ đồ toàn quy trình FixMatch, sơ đồ mạng `SimpleCNN` và kiểm chứng chia tập `250 / 49,750` không trùng lặp theo seed.
-2. **Mô phỏng 1 bước FixMatch:** hiển thị cả nhánh Có Nhãn (`L_s`) và Không Nhãn (`Ảnh gốc → Weak Aug → Strong Aug → Lọc ngưỡng τ → L_u`), kéo thanh $\tau$ cập nhật trực tiếp mask, độ phủ và tổng loss.
-3. **Huấn luyện Live & 200 Epoch:** chạy huấn luyện trực tiếp trên CPU với biểu đồ Loss/Accuracy cập nhật động từng epoch (~10–15s), kết hợp playback tua nhanh 200 epoch thật, bảng 3 seeds, chi tiết 10 lớp và phân tích lỗi.
-4. **So kè Supervised vs FixMatch:** đối chiếu song song 2 checkpoint đã huấn luyện sẵn trong `demo_ckpts/` trên tập Test CIFAR-10 hoặc ảnh tải lên từ máy.
+Web demo ([web_demo.py](web_demo.py) + [web/index.html](web/index.html)) gồm 4 màn hình kỹ thuật (hỗ trợ phím tắt `1–4` và `← / →`):
+1. **Giải phẫu 1 Step (64 + 448):** đi từng bước qua 1 batch thật gồm `64` ảnh có nhãn + `7 × 64 = 448` ảnh không nhãn (`Dual Augmentation → Weak no_grad → Mask τ trên 448 ảnh → Fused SimpleCNN [512, 3, 32, 32] → Loss chia 448 vs chia k & SGD Cosine`).
+2. **Lab Ngưỡng τ (448 ảnh):** histogram phân bố độ tự tin của toàn bộ 448 ảnh kéo mượt 60fps, lọc mẫu sát biên / lọt nhiễu sai / bị loại và bấm soi từng ảnh `Orig / Weak / Strong`.
+3. **Tiến trình 200 Epoch & Kết quả:** đồ thị tương tác Test Accuracy, PL Coverage & Precision, Cosine LR & Loss, bảng 3 seeds, chi tiết 10 lớp và ma trận nhầm lẫn tương tác.
+4. **Đối chiếu Supervised vs FixMatch:** so sánh khách quan 2 checkpoint trên 2,000 ảnh Test (đủ cả chiều `FixMatch đúng — Supervised sai` và `Supervised đúng — FixMatch sai`) + hỗ trợ tải ảnh ngoài từ máy.
 
 Ý nghĩa bộ biểu đồ trong `fetch/full/figures_full/`:
 - **P1 (`P1_test_accuracy_200ep.png`)**: Test accuracy theo epoch của Supervised và các mức ngưỡng FixMatch.

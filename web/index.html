@@ -389,10 +389,13 @@
             </div>
           </div>
 
-          <div class="text-[13.5px] font-bold uppercase tracking-wider text-slate-500 mb-2">Top-5 xác suất dự đoán (Nhẹ vs Mạnh)</div>
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div class="text-[13.5px] font-bold text-slate-700">Top-3 xác suất bản nhẹ (so với ngưỡng τ)</div>
+            <span class="text-[12px] font-bold text-rose-600 flex items-center gap-1"><span class="inline-block w-0.5 h-3 bg-rose-600"></span>Ngưỡng τ</span>
+          </div>
           <div id="insp-bars" class="space-y-2.5 mb-5"></div>
 
-          <div id="insp-math" class="pt-4 border-t border-slate-200 text-[14px] text-slate-700 space-y-1"></div>
+          <div id="insp-math" class="grid grid-cols-2 gap-3 pt-4 border-t border-slate-200"></div>
         </div>
       </div>
     </section>
@@ -734,8 +737,8 @@
 
     // ===================== HTML PROBABILITY BARS (CRISP, ZERO FLICKER, EXACT %) =====================
     function renderHtmlProbBars(containerEl, probsA, opts = {}) {
-      const { probsB = null, trueIdx = null, accentA = '#2563eb', accentB = '#059669', labelA = 'Weak', labelB = 'Strong', tauLine = null } = opts;
-      const top5 = probsA.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v).slice(0, 5);
+      const { probsB = null, trueIdx = null, accentA = '#2563eb', accentB = '#059669', labelA = 'Weak', labelB = 'Strong', tauLine = null, topK = 5 } = opts;
+      const top5 = probsA.map((v, i) => ({ i, v })).sort((a, b) => b.v - a.v).slice(0, topK);
       containerEl.innerHTML = top5.map(t => {
         const pctA = (t.v * 100).toFixed(1);
         const isTrue = trueIdx !== null && t.i === trueIdx;
@@ -946,7 +949,7 @@
               <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
                 <div class="flex items-center justify-between mb-3">
                   <span class="text-[14px] font-bold text-emerald-800">Nhánh không nhãn (μB = 448)</span>
-                  <span class="mono text-[12.5px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">Kho 49,750 ảnh · 111 bước/epoch</span>
+                  <span class="mono text-[12.5px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">Kho 49,750 ảnh</span>
                 </div>
                 <div class="grid grid-cols-6 gap-2.5">${uThumbs}</div>
               </div>
@@ -1381,12 +1384,22 @@
         badge.textContent = 'BỊ LOẠI (< τ)';
       }
       renderHtmlProbBars(document.getElementById('insp-bars'), d.probs_weak, {
-        probsB: d.probs_strong, trueIdx: d.y_gt, labelA: 'Nhẹ', labelB: 'Mạnh', tauLine: APP.tau
+        trueIdx: d.y_gt, accentA: '#2563eb', tauLine: APP.tau, topK: 3
       });
+      const strongPred = d.probs_strong.indexOf(Math.max(...d.probs_strong));
+      const strongConf = Math.max(...d.probs_strong) * 100;
       const contrib = kept ? (d.ce_s / 448).toFixed(5) : '0.00000';
       document.getElementById('insp-math').innerHTML = `
-        <div>• <b>Độ tự tin bản nhẹ = ${(d.conf * 100).toFixed(1)}%</b> ${kept ? '≥' : '&lt;'} <b>ngưỡng τ = ${(APP.tau * 100).toFixed(0)}%</b> → <b>${kept ? 'Được giữ lại' : 'Bị loại bỏ'}</b></div>
-        <div>• <b>Sai số trên bản mạnh = ${d.ce_s.toFixed(4)}</b> → Đóng góp vào <code>L_u</code> = <b class="mono text-slate-900">${contrib}</b></div>
+        <div class="p-3 rounded-xl border ${kept ? 'border-emerald-200 bg-emerald-50/50' : 'border-slate-200 bg-slate-50'}">
+          <div class="text-[12px] font-bold text-slate-500">Độ tự tin vs Ngưỡng τ</div>
+          <div class="mono text-[15px] font-extrabold ${kept ? 'text-emerald-800' : 'text-slate-700'} mt-0.5">${(d.conf * 100).toFixed(1)}% ${kept ? '≥' : '&lt;'} ${(APP.tau * 100).toFixed(0)}%</div>
+          <div class="text-[12.5px] font-semibold ${kept ? 'text-emerald-700' : 'text-slate-500'} mt-0.5">${kept ? 'Giữ lại · +' + contrib + ' L_u' : 'Bỏ qua (không tính L_u)'}</div>
+        </div>
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="text-[12px] font-bold text-slate-500">Bản mạnh dự đoán</div>
+          <div class="text-[15px] font-extrabold text-slate-900 mt-0.5 truncate">${APP.meta.classes[strongPred]} (${strongConf.toFixed(1)}%)</div>
+          <div class="text-[12.5px] font-semibold ${strongPred === d.y_hat ? 'text-emerald-700' : 'text-rose-600'} mt-0.5">${strongPred === d.y_hat ? 'Khớp nhãn giả ŷ' : 'Lệch nhãn giả ŷ'}</div>
+        </div>
       `;
     }
 

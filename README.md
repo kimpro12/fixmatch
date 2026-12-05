@@ -173,10 +173,11 @@ python -m pytest -q
 streamlit run demo_app.py
 ```
 
-Web demo ([demo_app.py](demo_app.py)) gồm 3 tab phục vụ trình bày trực quan toàn quy trình:
-1. **Cơ chế FixMatch từng bước:** hiển thị `Ảnh gốc → Weak Aug → Strong Aug`, xác suất dự đoán và thanh kéo ngưỡng $\tau$ cập nhật trực tiếp `mask`, độ phủ và loss $L_u$.
-2. **So kè Supervised vs FixMatch:** đối chiếu song song 2 checkpoint đã huấn luyện sẵn trong `demo_ckpts/` trên tập Test CIFAR-10 hoặc ảnh tải lên từ máy.
-3. **Quá trình huấn luyện & Smoke Run:** playback diễn biến 200 epoch từ dữ liệu thật (`fetch/full/curves_s42/`) và nút chạy thử 1 epoch FixMatch trực tiếp trên CPU.
+Web demo ([demo_app.py](demo_app.py)) gồm 4 tab trực quan toàn bộ quy trình (full training flow):
+1. **Kiến trúc & Full Flow:** sơ đồ toàn quy trình FixMatch, sơ đồ mạng `SimpleCNN` và kiểm chứng chia tập `250 / 49,750` không trùng lặp theo seed.
+2. **Mô phỏng 1 bước FixMatch:** hiển thị cả nhánh Có Nhãn (`L_s`) và Không Nhãn (`Ảnh gốc → Weak Aug → Strong Aug → Lọc ngưỡng τ → L_u`), kéo thanh $\tau$ cập nhật trực tiếp mask, độ phủ và tổng loss.
+3. **Huấn luyện Live & 200 Epoch:** chạy huấn luyện trực tiếp trên CPU với biểu đồ Loss/Accuracy cập nhật động từng epoch (~10–15s), kết hợp playback tua nhanh 200 epoch thật, bảng 3 seeds, chi tiết 10 lớp và phân tích lỗi.
+4. **So kè Supervised vs FixMatch:** đối chiếu song song 2 checkpoint đã huấn luyện sẵn trong `demo_ckpts/` trên tập Test CIFAR-10 hoặc ảnh tải lên từ máy.
 
 Ý nghĩa bộ biểu đồ trong `fetch/full/figures_full/`:
 - **P1 (`P1_test_accuracy_200ep.png`)**: Test accuracy theo epoch của Supervised và các mức ngưỡng FixMatch.

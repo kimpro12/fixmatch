@@ -107,14 +107,14 @@ def _init_state():
         sup_probs_2k = np.concatenate(sp, axis=0)
         fm_probs_2k = np.concatenate(fp, axis=0)
 
-    # Exact SimpleCNN layer breakdown (verified dynamically from model weights)
+    # Clean SimpleCNN layer breakdown (verified dynamically from model weights)
     layers_info = [
-        {"name": "Input (Fused Batch)", "ops": "torch.cat([x_l (64), x_us (448)], dim=0)", "shape": "[512, 3, 32, 32]", "params": 0},
-        {"name": "ConvBlock 1", "ops": "2 × [Conv3×3(64) → BN → ReLU] + MaxPool(2)", "shape": "[512, 64, 16, 16]", "params": sum(p.numel() for p in fm_m.features[0].parameters())},
-        {"name": "ConvBlock 2", "ops": "2 × [Conv3×3(128) → BN → ReLU] + MaxPool(2)", "shape": "[512, 128, 8, 8]", "params": sum(p.numel() for p in fm_m.features[1].parameters())},
-        {"name": "ConvBlock 3", "ops": "2 × [Conv3×3(256) → BN → ReLU] + MaxPool(2)", "shape": "[512, 256, 4, 4]", "params": sum(p.numel() for p in fm_m.features[2].parameters())},
-        {"name": "GlobalAvgPool + Flatten", "ops": "AdaptiveAvgPool2d(1) → Flatten(1)", "shape": "[512, 256]", "params": 0},
-        {"name": "Linear Classifier", "ops": "Linear(256 → 10) → tách [:64] & [64:]", "shape": "[512, 10] → [64, 10] & [448, 10]", "params": sum(p.numel() for p in fm_m.classifier.parameters())},
+        {"name": "Đầu vào (1 Batch)", "ops": "Gộp 64 ảnh có nhãn + 448 ảnh không nhãn", "shape": "[512, 3, 32, 32]", "params": 0},
+        {"name": "Khối Conv 1", "ops": "2 × Conv 3×3 (64 kênh) + MaxPool", "shape": "[512, 64, 16, 16]", "params": sum(p.numel() for p in fm_m.features[0].parameters())},
+        {"name": "Khối Conv 2", "ops": "2 × Conv 3×3 (128 kênh) + MaxPool", "shape": "[512, 128, 8, 8]", "params": sum(p.numel() for p in fm_m.features[1].parameters())},
+        {"name": "Khối Conv 3", "ops": "2 × Conv 3×3 (256 kênh) + MaxPool", "shape": "[512, 256, 4, 4]", "params": sum(p.numel() for p in fm_m.features[2].parameters())},
+        {"name": "Gom đặc trưng", "ops": "Global Average Pooling", "shape": "[512, 256]", "params": 0},
+        {"name": "Lớp phân loại", "ops": "Linear (256 → 10 lớp), tách 64 & 448 đầu ra", "shape": "[512, 10] → 64 & 448", "params": sum(p.numel() for p in fm_m.classifier.parameters())},
     ]
 
     STATE.update({

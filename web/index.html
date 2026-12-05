@@ -165,7 +165,7 @@
       <!-- UNIFIED 2-BRANCH INTERACTIVE PIPELINE (NO DUPLICATE STEPPER BAR!) -->
       <div class="surface p-5">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-          <div class="text-[14px] font-semibold text-slate-500">Bấm trực tiếp vào từng khối trên sơ đồ (hoặc dùng phím <span class="mono text-slate-800">← / →</span>) để đi tuần tự qua 1 bước huấn luyện:</div>
+          <div class="text-[14px] font-semibold text-slate-500">Luồng 1 bước huấn luyện <span class="text-slate-400 font-normal">(bấm từng khối hoặc phím <span class="mono text-slate-700">← / →</span>)</span></div>
           <div class="flex items-center gap-2.5">
             <span id="v1-seed-badge" class="mono text-[13px] text-slate-600 bg-slate-100 px-3 py-1 rounded-lg">Batch seed = 42</span>
             <button id="btn-resample-v1" class="text-[13.5px] font-semibold px-3.5 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-800 hover:bg-slate-50 cursor-pointer transition">
@@ -194,14 +194,14 @@
 
             <!-- UPPER BRANCH: 64 labeled images go straight to SimpleCNN -->
             <path d="M 192 48 L 832 48 L 832 72" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ar-blue)"/>
-            <text x="512" y="34" text-anchor="middle" font-size="13.5" font-weight="600" fill="#2563eb">64 ảnh có nhãn (biến đổi nhẹ → đi thẳng vào mạng SimpleCNN)</text>
+            <text x="512" y="34" text-anchor="middle" font-size="13.5" font-weight="600" fill="#2563eb">64 ảnh có nhãn (biến đổi nhẹ)</text>
 
             <!-- LOWER BRANCH: 448 unlabeled -> Weak/Strong -> Guess & Filter -> SimpleCNN -->
             <line x1="192" y1="140" x2="232" y2="140" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
             <path d="M 404 116 L 444 106" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
             <line x1="590" y1="106" x2="626" y2="106" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
             <path d="M 404 170 L 858 170 L 858 152" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
-            <text x="640" y="194" text-anchor="middle" font-size="13.5" font-weight="600" fill="#059669">448 ảnh biến đổi mạnh → đưa vào mạng SimpleCNN cùng 64 ảnh có nhãn</text>
+            <text x="640" y="194" text-anchor="middle" font-size="13.5" font-weight="600" fill="#059669">448 ảnh không nhãn (biến đổi mạnh)</text>
 
             <!-- Mask -> Loss (dashed rose) & CNN -> Loss -->
             <path d="M 768 106 L 777 106 L 777 58 L 964 58" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#ar-rose)"/>
@@ -333,8 +333,7 @@
       <div class="surface p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">Phân bố độ tự tin của 448 ảnh không nhãn (từ 0.40 → 1.00)</h2>
-            <p class="text-[14px] text-slate-500">Bên trái vạch đỏ = Bị loại (xám) · Bên phải vạch đỏ = Giữ Đúng (xanh lá) &amp; Lọt Nhiễu Sai (đỏ).</p>
+            <h2 class="text-lg font-bold text-slate-900">Phân bố độ tự tin của 448 ảnh không nhãn (0.40 → 1.00)</h2>
           </div>
           <div class="flex items-center gap-1.5">
             <button id="scale-sqrt" class="pill active">Trục Y: Căn bậc 2 (rõ nhiễu)</button>
@@ -404,10 +403,12 @@
     <section id="view-results" class="hidden space-y-6">
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Kết quả Thực nghiệm 200 Epoch (3 Seeds · SimpleCNN)</h1>
-          <p class="text-[15px] text-slate-600 mt-0.5">
-            Ghi chú nhất quán: <b>τ = 0.80 / 0.85</b> đạt trung bình 3 seeds cao nhất (<b>77.95% / 77.13%</b>); checkpoint demo live dùng <b>τ = 0.90 (Seed 42, 79.81%)</b>.
-          </p>
+          <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Kết quả Thực nghiệm 200 Epoch</h1>
+          <div class="flex flex-wrap items-center gap-2 mt-1.5 text-[13.5px]">
+            <span class="px-2.5 py-0.5 rounded-md bg-slate-100 text-slate-700 font-semibold">SimpleCNN · 3 Seeds (42, 123, 2026)</span>
+            <span class="px-2.5 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-semibold">TB cao nhất: τ=0.80 (77.95%)</span>
+            <span class="px-2.5 py-0.5 rounded-md bg-blue-50 text-blue-800 font-semibold">Demo live: τ=0.90 · Seed 42 (79.81%)</span>
+          </div>
         </div>
         <div class="flex flex-wrap items-center gap-1.5" id="res-subtabs">
           <button class="pill active" data-sub="curves">Đường cong 200 Epoch</button>
@@ -805,10 +806,15 @@
         o.textContent = `${c} (${meta.classes_vi[i]})`;
         sel.appendChild(o);
       });
+      // Crisp, recognizable high-confidence sample for Step 2 & Step 3 visual flow
+      const crisp = batch.unlabeled.find(s => s.conf >= 0.96 && s.correct && [1, 7, 8, 9, 0].includes(s.y_gt))
+        || batch.unlabeled.find(s => s.conf >= 0.95 && s.correct)
+        || batch.unlabeled[0];
+      // Borderline sample around τ for Tab 2 Threshold Lab
       const border = batch.unlabeled.find(s => s.conf >= 0.80 && s.conf <= 0.92 && !s.correct)
         || batch.unlabeled.find(s => s.conf >= 0.80 && s.conf <= 0.92)
         || batch.unlabeled[0];
-      APP.stepSampleSlot = border.slot;
+      APP.stepSampleSlot = crisp.slot;
       APP.labSelectedSlot = border.slot;
       updateSvgMaskText();
       renderStepStage();
@@ -824,8 +830,11 @@
         APP.batch = await fetch(`/api/batch?seed=${nextSeed}`).then(r => r.json());
         document.getElementById('v1-seed-badge').textContent = `Batch seed = ${nextSeed}`;
         document.getElementById('v2-seed-badge').textContent = `Batch seed = ${nextSeed}`;
+        const crisp = APP.batch.unlabeled.find(s => s.conf >= 0.96 && s.correct && [1, 7, 8, 9, 0].includes(s.y_gt))
+          || APP.batch.unlabeled.find(s => s.conf >= 0.95 && s.correct)
+          || APP.batch.unlabeled[0];
         const border = APP.batch.unlabeled.find(s => s.conf >= 0.80 && s.conf <= 0.92) || APP.batch.unlabeled[0];
-        APP.stepSampleSlot = border.slot;
+        APP.stepSampleSlot = crisp.slot;
         APP.labSelectedSlot = border.slot;
         updateSvgMaskText();
         await ensureThumbs(nextSeed);
@@ -897,33 +906,49 @@
           `;
         };
         const waffle = blockHtml('#2563eb', '64 nhãn') + Array.from({ length: 7 }, (_, i) => blockHtml('#10b981', `U${i+1} (64)`)).join('');
-        const thumbs = APP.batch.labeled_preview.slice(0, 8).map(item => `
+        const lThumbs = APP.batch.labeled_preview.slice(0, 6).map(item => `
           <div class="text-center">
-            <img src="${item.img}" class="w-full max-w-[84px] aspect-square pixelated rounded-xl border border-slate-200 mx-auto" />
-            <div class="text-[13px] font-semibold text-slate-700 mt-1 truncate">${APP.meta.classes[item.y]}</div>
+            <img src="${item.img}" class="w-full max-w-[78px] aspect-square pixelated rounded-xl border-2 border-blue-200 mx-auto bg-white" />
+            <div class="text-[12.5px] font-bold text-blue-800 mt-1 truncate">${APP.meta.classes[item.y]}</div>
+          </div>
+        `).join('');
+        const uThumbs = (APP.batch.unlabeled_preview || []).slice(0, 6).map(item => `
+          <div class="text-center">
+            <img src="${item.img}" class="w-full max-w-[78px] aspect-square pixelated rounded-xl border-2 border-emerald-200 mx-auto bg-white" />
+            <div class="mono text-[13px] font-extrabold text-emerald-700 mt-1">?</div>
           </div>
         `).join('');
 
         stage.innerHTML = `
-          <div>
-            <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Bước 1: Đóng gói 1 Batch thật — 64 ảnh có nhãn + 7 × 64 = 448 ảnh không nhãn</h1>
-            <p class="text-[15.5px] text-slate-600 mt-1.5 max-w-4xl">
-              Mỗi bước cập nhật gộp <b>B = 64</b> ảnh có nhãn (lặp vòng từ kho 250 ảnh) cùng <b>μB = 7 × 64 = 448</b> ảnh không nhãn (quét trọn kho 49,750 ảnh trong <b>111 steps/epoch</b>).
-            </p>
-
-            <div class="grid grid-cols-4 md:grid-cols-8 gap-3 mt-6">${waffle}</div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6 pt-6 border-t border-slate-200">
-              <div class="lg:col-span-7">
-                <div class="text-[14px] font-bold uppercase tracking-wider text-slate-500 mb-3">8 ảnh mẫu trong 64 ảnh có nhãn của batch hiện tại</div>
-                <div class="grid grid-cols-4 gap-3">${thumbs}</div>
+          <div class="space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Bước 1: Ghép 1 Batch — 64 có nhãn + 7 × 64 không nhãn</h1>
+              <div class="flex flex-wrap items-center gap-2 mono text-[13.5px] font-bold">
+                <span class="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 border border-blue-200">64 có nhãn</span>
+                <span class="text-slate-400">+</span>
+                <span class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200">7 × 64 = 448 không nhãn</span>
+                <span class="text-slate-400">=</span>
+                <span class="px-3 py-1 rounded-lg bg-slate-900 text-white">512 ảnh / bước</span>
               </div>
-              <div class="lg:col-span-5 space-y-3">
-                <div class="text-[15px] text-slate-700 space-y-3 leading-relaxed">
-                  <div><b>Cách ghép batch:</b> Mỗi bước lấy <b>64 ảnh có nhãn</b> (từ kho 250 ảnh) ghép thêm <b>7 × 64 = 448 ảnh không nhãn</b> (từ kho 49,750 ảnh), tổng cộng <b>512 ảnh/bước</b>.</div>
-                  <div><b>Vì sao dùng tỷ lệ 1 : 7?</b> Vì lượng ảnh không nhãn nhiều hơn rất nhiều so với 250 ảnh có nhãn; ghép 448 ảnh giúp mô hình khai thác hiệu quả dữ liệu không nhãn trong mỗi lần cập nhật.</div>
-                  <div><b>1 Epoch = 111 bước:</b> Sau 111 bước thì đi hết 49,750 ảnh không nhãn (trong khi 250 ảnh có nhãn được lặp vòng lại để đủ số bước).</div>
+            </div>
+
+            <div class="grid grid-cols-4 md:grid-cols-8 gap-3">${waffle}</div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5 pt-2">
+              <div class="rounded-2xl border border-blue-200 bg-blue-50/40 p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-[14px] font-bold text-blue-800">Nhánh có nhãn (B = 64)</span>
+                  <span class="mono text-[12.5px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-blue-700 border border-blue-200">Kho 250 ảnh</span>
                 </div>
+                <div class="grid grid-cols-6 gap-2.5">${lThumbs}</div>
+              </div>
+
+              <div class="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
+                <div class="flex items-center justify-between mb-3">
+                  <span class="text-[14px] font-bold text-emerald-800">Nhánh không nhãn (μB = 448)</span>
+                  <span class="mono text-[12.5px] font-semibold px-2.5 py-0.5 rounded-full bg-white text-emerald-700 border border-emerald-200">Kho 49,750 ảnh · 111 bước/epoch</span>
+                </div>
+                <div class="grid grid-cols-6 gap-2.5">${uThumbs}</div>
               </div>
             </div>
           </div>
@@ -933,48 +958,65 @@
       else if (s === 2) {
         const d = await fetchSample(APP.batch.seed, APP.stepSampleSlot);
         stage.innerHTML = `
-          <div>
-            <div class="flex flex-wrap sm:flex-nowrap items-start justify-between gap-4">
-              <div>
-                <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Bước 2: Tạo 2 phiên bản tăng cường cho 448 ảnh không nhãn</h1>
-                <p class="text-[15.5px] text-slate-600 mt-1.5">Cùng một ảnh không nhãn đi qua <b>Biến đổi nhẹ (Weak)</b> để mô hình dễ đoán nhãn giả, và <b>Biến đổi mạnh (Strong)</b> để làm khó ảnh trước khi huấn luyện.</p>
-              </div>
-              <button id="s2-next-img" class="px-4 py-2 text-[14px] font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer shrink-0">Xem mẫu khác</button>
+          <div class="space-y-6">
+            <div class="flex items-center justify-between gap-4">
+              <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Bước 2: Tạo 2 phiên bản cho 448 ảnh không nhãn</h1>
+              <button id="s2-next-img" class="px-4 py-2 text-[14px] font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer shrink-0">Đổi ảnh khác</button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-7 items-center">
-              <div class="lg:col-span-7 flex flex-wrap items-center justify-around gap-4">
-                <div class="text-center">
-                  <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 inline-block">
-                    <img src="${d.orig_img}" class="w-36 h-36 pixelated rounded-xl" />
-                  </div>
-                  <div class="text-[15px] font-bold text-slate-900 mt-2">Ảnh gốc x_u</div>
-                  <div class="text-[13.5px] text-slate-500 mono">Slot #${d.slot} · ${clsName(d.y_gt)}</div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center py-2">
+              <!-- ORIGINAL IMAGE -->
+              <div class="lg:col-span-3 flex flex-col items-center">
+                <div class="p-3.5 rounded-2xl bg-slate-50 border-2 border-slate-200 shadow-sm">
+                  <img src="${d.orig_img}" class="w-40 h-40 pixelated rounded-xl" />
                 </div>
-
-                <div class="text-2xl font-bold text-slate-400">→</div>
-
-                <div class="text-center">
-                  <div class="p-3 rounded-2xl bg-blue-50/60 border-2 border-blue-500 inline-block">
-                    <img src="${d.weak_img}" class="w-36 h-36 pixelated rounded-xl" />
-                  </div>
-                  <div class="text-[15px] font-bold text-blue-800 mt-2">Biến đổi nhẹ (Weak)</div>
-                  <div class="text-[13.5px] text-slate-600">Lật ngang + cắt dịch nhẹ</div>
-                </div>
-
-                <div class="text-center">
-                  <div class="p-3 rounded-2xl bg-emerald-50/60 border-2 border-emerald-600 inline-block">
-                    <img src="${d.strong_img}" class="w-36 h-36 pixelated rounded-xl" />
-                  </div>
-                  <div class="text-[15px] font-bold text-emerald-800 mt-2">Biến đổi mạnh (Strong)</div>
-                  <div class="text-[13.5px] text-slate-600">Đổi màu + chuyển xám + che vùng</div>
-                </div>
+                <div class="text-[16px] font-extrabold text-slate-900 mt-3">Ảnh gốc (32×32)</div>
+                <div class="mono text-[13px] text-slate-500 mt-0.5">CIFAR-10 · #${d.slot}</div>
               </div>
 
-              <div class="lg:col-span-5 space-y-3.5 text-[15px] text-slate-700 leading-relaxed">
-                <div><b>1. Bản biến đổi nhẹ (448 ảnh):</b> Chỉ lật ngang và cắt dịch ảnh một chút. Hình ảnh vẫn rất rõ để mô hình tự đoán ra nhãn giả đáng tin cậy.</div>
-                <div><b>2. Bản biến đổi mạnh (448 ảnh):</b> Thay đổi độ sáng/màu sắc, thỉnh thoảng chuyển xám và che bớt một vùng ảnh. Khi ảnh bị làm khó như vậy, mô hình phải học đặc trưng thật vững mới đoán khớp được nhãn giả.</div>
-                <div><b>3. 64 ảnh có nhãn:</b> Chỉ cần biến đổi nhẹ rồi đưa thẳng vào mạng CNN để học từ nhãn thật.</div>
+              <!-- VISUAL FORK SVG -->
+              <div class="hidden lg:flex lg:col-span-2 items-center justify-center">
+                <svg viewBox="0 0 140 240" class="w-full h-56">
+                  <defs>
+                    <marker id="fk-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#2563eb"/></marker>
+                    <marker id="fk-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 1 L10 5 L0 9 z" fill="#059669"/></marker>
+                  </defs>
+                  <path d="M 8 120 C 58 120, 62 56, 130 56" fill="none" stroke="#2563eb" stroke-width="3" marker-end="url(#fk-b)"/>
+                  <path d="M 8 120 C 58 120, 62 184, 130 184" fill="none" stroke="#059669" stroke-width="3" marker-end="url(#fk-g)"/>
+                </svg>
+              </div>
+
+              <!-- TWO PARALLEL AUGMENTATION CARDS -->
+              <div class="lg:col-span-7 space-y-4">
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-5 p-4 rounded-2xl border-2 border-blue-500 bg-blue-50/40">
+                  <img src="${d.weak_img}" class="w-28 h-28 pixelated rounded-xl border border-blue-200 bg-white shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-[17px] font-extrabold text-blue-900">Biến đổi nhẹ (Weak)</span>
+                      <span class="text-[13px] font-bold px-3 py-1 rounded-full bg-blue-600 text-white">→ Bước 3: Đoán nhãn giả</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                      <span class="px-3 py-1 rounded-lg bg-white border border-blue-200 text-[13.5px] font-semibold text-blue-800">Lật ngang</span>
+                      <span class="px-3 py-1 rounded-lg bg-white border border-blue-200 text-[13.5px] font-semibold text-blue-800">Cắt dịch nhẹ (pad=4)</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-5 p-4 rounded-2xl border-2 border-emerald-600 bg-emerald-50/40">
+                  <img src="${d.strong_img}" class="w-28 h-28 pixelated rounded-xl border border-emerald-200 bg-white shrink-0" />
+                  <div class="flex-1 min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <span class="text-[17px] font-extrabold text-emerald-900">Biến đổi mạnh (Strong)</span>
+                      <span class="text-[13px] font-bold px-3 py-1 rounded-full bg-emerald-600 text-white">→ Bước 5: Đưa vào học</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2 mt-3">
+                      <span class="px-3 py-1 rounded-lg bg-white border border-emerald-200 text-[13.5px] font-semibold text-emerald-800">Lật + Cắt</span>
+                      <span class="px-3 py-1 rounded-lg bg-white border border-emerald-200 text-[13.5px] font-semibold text-emerald-800">Đổi màu/sáng</span>
+                      <span class="px-3 py-1 rounded-lg bg-white border border-emerald-200 text-[13.5px] font-semibold text-emerald-800">Chuyển xám</span>
+                      <span class="px-3 py-1 rounded-lg bg-white border border-emerald-200 text-[13.5px] font-semibold text-emerald-800">Che vùng ảnh</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -988,41 +1030,40 @@
       else if (s === 3) {
         const d = await fetchSample(APP.batch.seed, APP.stepSampleSlot);
         stage.innerHTML = `
-          <div>
-            <div class="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Bước 3: Mô hình tự đoán nhãn giả trên 448 ảnh biến đổi nhẹ</h1>
-                <p class="text-[15.5px] text-slate-600 mt-1.5">Đưa 448 ảnh biến đổi nhẹ qua mạng SimpleCNN để lấy xác suất dự đoán cho 10 lớp, từ đó chọn ra <b>nhãn giả ŷ</b> và <b>độ tự tin</b> của từng ảnh.</p>
-              </div>
-              <button id="s3-next-img" class="px-4 py-2 text-[14px] font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer shrink-0">Soi mẫu khác</button>
+          <div class="space-y-6">
+            <div class="flex items-center justify-between gap-4">
+              <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Bước 3: Dự đoán nhãn giả trên bản biến đổi nhẹ</h1>
+              <button id="s3-next-img" class="px-4 py-2 text-[14px] font-semibold rounded-xl border border-slate-300 bg-white hover:bg-slate-50 cursor-pointer shrink-0">Đổi ảnh khác</button>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6 items-center">
-              <div class="lg:col-span-7 flex flex-col sm:flex-row items-center gap-6 min-w-0">
-                <div class="text-center shrink-0">
-                  <div class="p-3 rounded-2xl bg-blue-50/50 border border-blue-200 inline-block">
-                    <img src="${d.weak_img}" class="w-32 h-32 pixelated rounded-xl" />
-                  </div>
-                  <div class="mono text-[14px] font-bold text-slate-900 mt-2">Ảnh #${d.slot} (biến đổi nhẹ)</div>
-                  <div class="mono text-[15px] font-extrabold text-blue-700">Độ tự tin: ${(d.conf*100).toFixed(1)}%</div>
-                  <div class="text-[14px] text-slate-600">ŷ = <b>${APP.meta.classes[d.y_hat]}</b></div>
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center py-2">
+              <div class="lg:col-span-3 flex flex-col items-center">
+                <div class="p-3 rounded-2xl bg-blue-50/60 border-2 border-blue-400">
+                  <img src="${d.weak_img}" class="w-36 h-36 pixelated rounded-xl" />
                 </div>
-                <div class="flex-1 min-w-0 w-full h-64 overflow-hidden"><canvas id="step3-prob-chart"></canvas></div>
+                <div class="mt-3 px-3.5 py-1.5 rounded-xl bg-slate-900 text-white text-[13.5px] font-bold">Bản nhẹ → SimpleCNN</div>
               </div>
 
-              <div class="lg:col-span-5 space-y-4 min-w-0">
-                <div id="s3-katex" class="py-1 overflow-x-auto text-[14px]"></div>
-                <div class="text-[15px] text-slate-700 space-y-3 leading-relaxed">
-                  <div><b>Cách tạo nhãn giả:</b></div>
-                  <div>• Từ 10 xác suất dự đoán, chọn lớp có xác suất cao nhất làm <b>nhãn giả (ŷ)</b>.</div>
-                  <div>• Xác suất cao nhất đó chính là <b>độ tự tin</b> của mô hình trên ảnh này.</div>
-                  <div>• Bước này chỉ dùng để <b>tạo nhãn tham chiếu</b> (không cập nhật trọng số ở đây) rồi chuyển sang Bước 4 để lọc bằng ngưỡng τ.</div>
+              <div class="lg:col-span-6 min-w-0">
+                <div class="w-full h-64 overflow-hidden"><canvas id="step3-prob-chart"></canvas></div>
+              </div>
+
+              <div class="lg:col-span-3 space-y-3.5 min-w-0">
+                <div class="p-4 rounded-2xl bg-blue-50 border-2 border-blue-500 text-center">
+                  <div class="text-[13px] font-bold text-blue-700">Nhãn giả (ŷ)</div>
+                  <div class="text-2xl font-extrabold text-slate-900 mt-1">${APP.meta.classes[d.y_hat]}</div>
+                  <div class="text-[14px] text-slate-600">(${APP.meta.classes_vi[d.y_hat]})</div>
                 </div>
+                <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 text-center">
+                  <div class="text-[13px] font-bold text-slate-500">Độ tự tin (max p)</div>
+                  <div class="mono text-3xl font-extrabold text-blue-700 mt-1 tabular">${(d.conf*100).toFixed(1)}%</div>
+                </div>
+                <div id="s3-katex" class="text-center overflow-x-auto text-[13px]"></div>
               </div>
             </div>
           </div>
         `;
-        renderKaTeX(document.getElementById('s3-katex'), String.raw`p = \mathrm{softmax}(f_\theta(x_w)),\quad c = \max_k p_k,\quad \hat{y} = \arg\max_k p_k`);
+        renderKaTeX(document.getElementById('s3-katex'), String.raw`\hat{y}=\arg\max p,\; c=\max p`);
         document.getElementById('s3-next-img').onclick = () => {
           APP.stepSampleSlot = (APP.stepSampleSlot + 17) % 448;
           renderStepStage();
@@ -1053,42 +1094,39 @@
         const st = computeFineStats(APP.tau);
         stage.innerHTML = `
           <div>
-            <div class="flex flex-wrap items-start justify-between gap-4">
-              <div>
-                <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Bước 4: Lọc nhãn giả bằng ngưỡng τ trên toàn bộ 448 ảnh</h1>
-                <p class="text-[15.5px] text-slate-600 mt-1.5">Chỉ giữ lại những ảnh có <b>độ tự tin ≥ τ</b> để đưa vào học; những ảnh dưới ngưỡng sẽ bị bỏ qua.</p>
-              </div>
-              <button id="s4-goto-lab" class="px-4 py-2 text-[14px] font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 cursor-pointer shrink-0">Thử nghiệm chi tiết từng ảnh →</button>
+            <div class="flex flex-wrap items-center justify-between gap-4">
+              <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Bước 4: Lọc nhãn giả bằng ngưỡng tin cậy τ</h1>
+              <button id="s4-goto-lab" class="px-4 py-2 text-[14px] font-semibold rounded-xl bg-blue-600 text-white hover:bg-blue-700 cursor-pointer shrink-0">Soi từng ảnh →</button>
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-5 items-center">
               <div class="lg:col-span-8">
                 <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[14px] font-semibold text-slate-600">Kéo ngưỡng τ để xem số ảnh được giữ lại:</span>
+                  <span class="text-[14px] font-semibold text-slate-600">Ngưỡng lọc τ (độ tự tin ≥ τ mới giữ lại):</span>
                   <span id="s4-tau-val" class="mono text-2xl font-extrabold text-rose-600 tabular">τ = ${APP.tau.toFixed(2)}</span>
                 </div>
                 <input id="s4-tau-slider" type="range" min="0.50" max="0.99" step="0.01" value="${APP.tau}" class="w-full mb-3" />
                 <div class="h-64"><canvas id="s4-hist"></canvas></div>
               </div>
 
-              <div class="lg:col-span-4 space-y-5">
+              <div class="lg:col-span-4 space-y-4">
                 <div class="divide-y divide-slate-200 border-y border-slate-200">
                   <div class="py-3 flex items-baseline justify-between">
-                    <span class="text-[14px] font-semibold text-slate-600">Số ảnh giữ lại</span>
+                    <span class="text-[14px] font-semibold text-slate-600">Giữ lại</span>
                     <span id="s4-k" class="text-2xl font-extrabold mono tabular text-slate-900">${st.k} / 448</span>
                   </div>
                   <div class="py-3 flex items-baseline justify-between">
-                    <span class="text-[14px] font-semibold text-slate-600">Tỉ lệ giữ lại (Độ phủ)</span>
+                    <span class="text-[14px] font-semibold text-slate-600">Độ phủ</span>
                     <span id="s4-cov" class="text-2xl font-extrabold mono tabular text-emerald-700">${(st.cov * 100).toFixed(1)}%</span>
                   </div>
                   <div class="py-3 flex items-baseline justify-between">
                     <span class="text-[14px] font-semibold text-slate-600">Độ chính xác nhãn giả</span>
-                    <span id="s4-prec" class="text-2xl font-extrabold mono tabular text-rose-600">${st.k > 0 ? (st.prec * 100).toFixed(1) + '%' : '—'}</span>
+                    <span id="s4-prec" class="text-2xl font-extrabold mono tabular text-blue-700">${st.k > 0 ? (st.prec * 100).toFixed(1) + '%' : '—'}</span>
                   </div>
                 </div>
-                <p id="s4-noise-txt" class="text-[14.5px] text-slate-700">
-                  Tại <b>τ = ${APP.tau.toFixed(2)}</b>: có <b>${st.noiseCount} ảnh nhiễu sai</b> (cột đỏ bên phải vạch cắt) lọt vào nhóm giữ lại.
-                </p>
+                <div id="s4-noise-txt" class="px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-[14.5px] font-bold text-center">
+                  Lọt nhiễu sai: ${st.noiseCount} ảnh
+                </div>
               </div>
             </div>
           </div>
@@ -1102,7 +1140,7 @@
           document.getElementById('s4-k').textContent = `${nst.k} / 448`;
           document.getElementById('s4-cov').textContent = `${(nst.cov * 100).toFixed(1)}%`;
           document.getElementById('s4-prec').textContent = nst.k > 0 ? `${(nst.prec * 100).toFixed(1)}%` : '—';
-          document.getElementById('s4-noise-txt').innerHTML = `Tại <b>τ = ${APP.tau.toFixed(2)}</b>: có <b>${nst.noiseCount} ảnh nhiễu sai</b> (cột đỏ bên phải vạch cắt) lọt vào nhóm giữ lại.`;
+          document.getElementById('s4-noise-txt').textContent = `Lọt nhiễu sai: ${nst.noiseCount} ảnh`;
           buildOrUpdateHistogram('s4-hist', 's4Hist', nst, APP.tau);
           updateSvgMaskText();
         };
@@ -1110,46 +1148,97 @@
 
       else if (s === 5) {
         const layers = APP.meta.layers;
-        const rows = layers.map(l => `
-          <tr class="border-b border-slate-100 hover:bg-slate-50">
-            <td class="py-2.5 px-3 font-bold text-slate-900 text-[14px]">${l.name}</td>
-            <td class="py-2.5 px-3 text-slate-600 text-[14px]">${l.ops}</td>
-            <td class="py-2.5 px-3 mono font-bold text-blue-700 text-[14px]">${l.shape}</td>
-            <td class="py-2.5 px-3 mono text-right text-slate-700 text-[14px] tabular">${l.params > 0 ? l.params.toLocaleString() : '—'}</td>
-          </tr>
-        `).join('');
-
         stage.innerHTML = `
-          <div>
-            <div class="flex flex-wrap items-baseline justify-between gap-3">
-              <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Bước 5: Đưa 64 ảnh có nhãn + 448 ảnh biến đổi mạnh qua SimpleCNN</h1>
-              <span class="mono text-[14px] font-bold px-3 py-1 rounded-lg bg-slate-900 text-white">SimpleCNN · ~1.15M tham số</span>
+          <div class="space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Bước 5: Đưa 512 ảnh qua mạng SimpleCNN</h1>
+              <span class="mono text-[14px] font-bold px-3.5 py-1 rounded-lg bg-slate-900 text-white">SimpleCNN · ${APP.meta.total_params.toLocaleString()} tham số</span>
             </div>
-            <p class="text-[15.5px] text-slate-600 mt-1.5">Cả 64 ảnh có nhãn và 448 ảnh không nhãn (bản biến đổi mạnh) đều đi qua <b>cùng một mạng SimpleCNN</b> gồm 3 khối tích chập cơ bản rồi phân loại ra 10 lớp.</p>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6 items-start">
-              <div class="lg:col-span-8 overflow-x-auto border border-slate-200 rounded-xl">
-                <table class="w-full">
-                  <thead class="bg-slate-50 border-b border-slate-200 text-slate-600 text-left text-[13.5px]">
-                    <tr>
-                      <th class="py-2.5 px-3">Tầng mạng</th>
-                      <th class="py-2.5 px-3">Cấu tạo</th>
-                      <th class="py-2.5 px-3">Kích thước đầu ra</th>
-                      <th class="py-2.5 px-3 text-right">Tham số</th>
-                    </tr>
-                  </thead>
-                  <tbody>${rows}</tbody>
-                </table>
-              </div>
+            <!-- VISUAL ARCHITECTURE FLOW SVG -->
+            <div class="overflow-x-auto py-2">
+              <svg viewBox="0 0 1160 220" width="100%" style="min-width:900px;max-height:225px;">
+                <defs>
+                  <marker id="ar-cnn" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0 1 L10 5 L0 9 z" fill="#475569"/>
+                  </marker>
+                  <marker id="ar-out-b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0 1 L10 5 L0 9 z" fill="#2563eb"/>
+                  </marker>
+                  <marker id="ar-out-g" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+                    <path d="M0 1 L10 5 L0 9 z" fill="#059669"/>
+                  </marker>
+                </defs>
 
-              <div class="lg:col-span-4 space-y-3.5 text-[15px] text-slate-700 leading-relaxed">
-                <div><b>Luồng xử lý qua mạng:</b></div>
-                <ul class="list-disc pl-5 space-y-2">
-                  <li>Mạng giữ kiến trúc <b>CNN thuần túy</b> (3 khối Conv 3×3 + Pooling, không dùng kết nối tắt phức tạp) để tập trung đánh giá hiệu quả của thuật toán FixMatch.</li>
-                  <li>Kích thước ảnh giảm dần từ <code>32×32 → 16×16 → 8×8 → 4×4</code> rồi gom đặc trưng ra xác suất 10 lớp.</li>
-                  <li>Đầu ra tách làm 2 phần: <b>64 dự đoán</b> cho nhánh có nhãn và <b>448 dự đoán</b> cho nhánh không nhãn.</li>
-                </ul>
-              </div>
+                <!-- INPUT -->
+                <rect x="8" y="34" width="152" height="152" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2"/>
+                <text x="84" y="60" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">Đầu vào (512)</text>
+                <rect x="22" y="72" width="124" height="36" rx="8" fill="#dbeafe"/>
+                <text x="84" y="95" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">64 có nhãn</text>
+                <rect x="22" y="116" width="124" height="36" rx="8" fill="#d1fae5"/>
+                <text x="84" y="139" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">448 bản mạnh</text>
+                <text x="84" y="174" text-anchor="middle" font-size="12" font-family="JetBrains Mono" fill="#475569">3 × 32×32</text>
+
+                <line x1="160" y1="110" x2="196" y2="110" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-cnn)"/>
+
+                <!-- CONV 1 -->
+                <rect x="200" y="36" width="146" height="148" rx="14" fill="#eff6ff" stroke="#3b82f6" stroke-width="2"/>
+                <text x="273" y="68" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">Khối Conv 1</text>
+                <text x="273" y="94" text-anchor="middle" font-size="13" fill="#334155">2 × Conv 3×3</text>
+                <text x="273" y="114" text-anchor="middle" font-size="13" fill="#334155">+ MaxPool</text>
+                <rect x="220" y="132" width="106" height="32" rx="8" fill="#ffffff"/>
+                <text x="273" y="153" text-anchor="middle" font-size="13" font-weight="700" font-family="JetBrains Mono" fill="#2563eb">64 · 16×16</text>
+
+                <line x1="346" y1="110" x2="380" y2="110" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-cnn)"/>
+
+                <!-- CONV 2 -->
+                <rect x="384" y="48" width="146" height="124" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+                <text x="457" y="78" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">Khối Conv 2</text>
+                <text x="457" y="102" text-anchor="middle" font-size="13" fill="#334155">2 × Conv 3×3</text>
+                <text x="457" y="121" text-anchor="middle" font-size="13" fill="#334155">+ MaxPool</text>
+                <rect x="404" y="132" width="106" height="28" rx="8" fill="#ffffff"/>
+                <text x="457" y="151" text-anchor="middle" font-size="13" font-weight="700" font-family="JetBrains Mono" fill="#2563eb">128 · 8×8</text>
+
+                <line x1="530" y1="110" x2="564" y2="110" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-cnn)"/>
+
+                <!-- CONV 3 -->
+                <rect x="568" y="58" width="146" height="104" rx="14" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+                <text x="641" y="86" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">Khối Conv 3</text>
+                <text x="641" y="108" text-anchor="middle" font-size="13" fill="#334155">2 × Conv + Pool</text>
+                <rect x="588" y="120" width="106" height="28" rx="8" fill="#ffffff"/>
+                <text x="641" y="139" text-anchor="middle" font-size="13" font-weight="700" font-family="JetBrains Mono" fill="#1d4ed8">256 · 4×4</text>
+
+                <line x1="714" y1="110" x2="748" y2="110" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-cnn)"/>
+
+                <!-- POOL + LINEAR -->
+                <rect x="752" y="64" width="150" height="92" rx="14" fill="#0f172a"/>
+                <text x="827" y="94" text-anchor="middle" font-size="14" font-weight="800" fill="#ffffff">AvgPool + Linear</text>
+                <text x="827" y="118" text-anchor="middle" font-size="13" font-family="JetBrains Mono" fill="#93c5fd">256 → 10 lớp</text>
+                <text x="827" y="140" text-anchor="middle" font-size="12" fill="#cbd5e1">Tách 2 đầu ra</text>
+
+                <!-- SPLIT ARROWS -->
+                <path d="M 902 92 C 930 92, 932 62, 962 62" fill="none" stroke="#2563eb" stroke-width="2.4" marker-end="url(#ar-out-b)"/>
+                <path d="M 902 128 C 930 128, 932 158, 962 158" fill="none" stroke="#059669" stroke-width="2.4" marker-end="url(#ar-out-g)"/>
+
+                <!-- OUTPUTS -->
+                <rect x="966" y="34" width="186" height="58" rx="12" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+                <text x="1059" y="59" text-anchor="middle" font-size="14" font-weight="800" fill="#1d4ed8">64 dự đoán [64×10]</text>
+                <text x="1059" y="79" text-anchor="middle" font-size="12.5" fill="#475569">→ Tính sai số L_s</text>
+
+                <rect x="966" y="128" width="186" height="58" rx="12" fill="#ecfdf5" stroke="#059669" stroke-width="2"/>
+                <text x="1059" y="153" text-anchor="middle" font-size="14" font-weight="800" fill="#047857">448 dự đoán [448×10]</text>
+                <text x="1059" y="173" text-anchor="middle" font-size="12.5" fill="#475569">→ Tính sai số L_u</text>
+              </svg>
+            </div>
+
+            <!-- COMPACT PARAMETER STRIP -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-slate-200">
+              ${layers.filter(l => l.params > 0).map(l => `
+                <div class="px-4 py-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <span class="text-[13.5px] font-bold text-slate-700">${l.name}</span>
+                  <span class="mono text-[14px] font-bold text-slate-900 tabular">${l.params.toLocaleString()}</span>
+                </div>
+              `).join('')}
             </div>
           </div>
         `;
@@ -1159,58 +1248,52 @@
         const st = computeFineStats(APP.tau);
         const lTot = APP.batch.loss_s + st.lu448;
         stage.innerHTML = `
-          <div>
-            <h1 class="text-2xl sm:text-[28px] font-extrabold tracking-tight text-slate-900">Bước 6: Tính tổng sai số (Loss) và cập nhật trọng số mô hình</h1>
-            <p class="text-[15.5px] text-slate-600 mt-1.5">Kết hợp sai số học từ <b>64 ảnh có nhãn (L_s)</b> và sai số học từ <b>448 ảnh không nhãn đã lọc ngưỡng (L_u)</b> để cập nhật mạng SimpleCNN.</p>
+          <div class="space-y-6">
+            <h1 class="text-2xl sm:text-[26px] font-extrabold tracking-tight text-slate-900">Bước 6: Tính tổng sai số L = L_s + L_u &amp; Cập nhật mạng</h1>
 
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6 items-start">
-              <div class="lg:col-span-7 space-y-5">
-                <div>
-                  <div class="flex items-center justify-between mb-1">
-                    <span class="text-[14px] font-semibold text-slate-600">Kéo ngưỡng τ để xem sai số L_u thay đổi theo số ảnh giữ lại:</span>
-                    <span id="s6-tau-val" class="mono text-xl font-extrabold text-rose-600 tabular">τ = ${APP.tau.toFixed(2)}</span>
-                  </div>
-                  <input id="s6-tau-slider" type="range" min="0.50" max="0.99" step="0.01" value="${APP.tau}" class="w-full" />
-                </div>
+            <div class="max-w-xl">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-[14px] font-semibold text-slate-600">Kéo ngưỡng τ:</span>
+                <span id="s6-tau-val" class="mono text-xl font-extrabold text-rose-600 tabular">τ = ${APP.tau.toFixed(2)}</span>
+              </div>
+              <input id="s6-tau-slider" type="range" min="0.50" max="0.99" step="0.01" value="${APP.tau}" class="w-full" />
+            </div>
 
-                <div class="grid grid-cols-2 gap-5">
-                  <div class="p-5 rounded-2xl border border-blue-200 bg-blue-50/40">
-                    <div class="text-[14px] font-bold text-blue-800">Sai số có nhãn L_s (64 ảnh)</div>
-                    <div class="text-4xl font-extrabold mono tabular text-blue-900 mt-2">${APP.batch.loss_s.toFixed(4)}</div>
-                    <div class="text-[14px] text-blue-800 mt-1.5">So sánh dự đoán với nhãn thật</div>
-                  </div>
-                  <div class="p-5 rounded-2xl border-2 border-emerald-600 bg-emerald-50/40">
-                    <div class="text-[14px] font-bold text-emerald-800">Sai số không nhãn L_u (448 ảnh)</div>
-                    <div id="s6-lu448" class="text-4xl font-extrabold mono tabular text-emerald-900 mt-2">${st.lu448.toFixed(4)}</div>
-                    <div id="s6-lu448-sub" class="text-[14px] text-emerald-800 mt-1.5">Giữ ${st.k}/448 ảnh (${(st.cov*100).toFixed(1)}%) vượt ngưỡng τ</div>
-                  </div>
-                </div>
-
-                <div class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-slate-200 text-[16px]">
-                  <div class="font-semibold text-slate-700">Tổng sai số dùng để cập nhật mạng:</div>
-                  <div><b>L = L_s + L_u</b> = <span id="s6-ltot" class="mono text-2xl font-extrabold text-slate-900">${lTot.toFixed(4)}</span></div>
-                </div>
+            <!-- VISUAL HORIZONTAL EQUATION CARDS -->
+            <div class="grid grid-cols-1 md:grid-cols-11 gap-3 items-center">
+              <div class="md:col-span-3 p-5 rounded-2xl border-2 border-blue-400 bg-blue-50/50 text-center">
+                <div class="text-[14px] font-bold text-blue-800">L_s (64 ảnh có nhãn)</div>
+                <div class="text-4xl font-extrabold mono tabular text-blue-900 mt-2">${APP.batch.loss_s.toFixed(4)}</div>
+                <div class="text-[13px] font-semibold text-blue-700 mt-1.5">So với nhãn thật y</div>
               </div>
 
-              <div class="lg:col-span-5 space-y-4 min-w-0">
-                <div id="s6-katex" class="overflow-x-auto text-[14px]"></div>
-                <div class="text-[15px] text-slate-700 space-y-3 leading-relaxed">
-                  <div><b>Chu trình hoàn chỉnh:</b></div>
-                  <div>• <b>Nhánh có nhãn (L_s):</b> giữ mô hình bám đúng vào 250 nhãn thật ban đầu.</div>
-                  <div>• <b>Nhánh không nhãn (L_u):</b> ép dự đoán trên ảnh biến đổi mạnh phải khớp với nhãn giả của ảnh biến đổi nhẹ (những ảnh dưới ngưỡng bị nhân 0).</div>
-                  <div>• Sau mỗi bước, mô hình cập nhật trọng số theo tổng sai số L và lặp lại qua <b>200 epoch</b>.</div>
-                </div>
+              <div class="md:col-span-1 text-center text-3xl font-extrabold text-slate-400">+</div>
+
+              <div class="md:col-span-3 p-5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/50 text-center">
+                <div class="text-[14px] font-bold text-emerald-800">L_u (448 ảnh không nhãn)</div>
+                <div id="s6-lu448" class="text-4xl font-extrabold mono tabular text-emerald-900 mt-2">${st.lu448.toFixed(4)}</div>
+                <div id="s6-lu448-sub" class="text-[13px] font-semibold text-emerald-700 mt-1.5">Giữ ${st.k}/448 (${(st.cov*100).toFixed(1)}%) ≥ τ</div>
+              </div>
+
+              <div class="md:col-span-1 text-center text-3xl font-extrabold text-slate-400">=</div>
+
+              <div class="md:col-span-3 p-5 rounded-2xl bg-slate-900 text-white text-center">
+                <div class="text-[14px] font-bold text-slate-300">Tổng sai số L</div>
+                <div id="s6-ltot" class="text-4xl font-extrabold mono tabular text-white mt-2">${lTot.toFixed(4)}</div>
+                <div class="text-[13px] font-semibold text-emerald-400 mt-1.5">→ Cập nhật CNN (× 200 epoch)</div>
               </div>
             </div>
+
+            <div id="s6-katex" class="pt-3 border-t border-slate-200 overflow-x-auto text-center text-[15px]"></div>
           </div>
         `;
-        renderKaTeX(document.getElementById('s6-katex'), String.raw`\mathcal{L} = \mathcal{L}_s + \mathcal{L}_u,\quad \mathcal{L}_u = \frac{1}{448}\sum_{j=1}^{448}\mathbb{1}[\max(p_j)\ge\tau]\;\mathrm{CE}(x_{s,j},\hat{y}_j)`);
+        renderKaTeX(document.getElementById('s6-katex'), String.raw`\mathcal{L} = \mathcal{L}_s + \mathcal{L}_u,\qquad \mathcal{L}_u = \frac{1}{448}\sum_{j=1}^{448}\mathbb{1}[\max(p_j)\ge\tau]\;\mathrm{CE}(x_{s,j},\hat{y}_j)`);
         document.getElementById('s6-tau-slider').oninput = (e) => {
           APP.tau = parseFloat(e.target.value);
           const nst = computeFineStats(APP.tau);
           document.getElementById('s6-tau-val').textContent = `τ = ${APP.tau.toFixed(2)}`;
           document.getElementById('s6-lu448').textContent = nst.lu448.toFixed(4);
-          document.getElementById('s6-lu448-sub').textContent = `Giữ ${nst.k}/448 ảnh (${(nst.cov*100).toFixed(1)}%) vượt ngưỡng τ`;
+          document.getElementById('s6-lu448-sub').textContent = `Giữ ${nst.k}/448 (${(nst.cov*100).toFixed(1)}%) ≥ τ`;
           document.getElementById('s6-ltot').textContent = (APP.batch.loss_s + nst.lu448).toFixed(4);
           updateSvgMaskText();
         };
@@ -1429,9 +1512,10 @@
                 <tbody>${rows}</tbody>
               </table>
             </div>
-            <p class="text-[15px] text-slate-700 mt-4 leading-relaxed">
-              <b>Phân tích chính:</b> FixMatch cải thiện <b>+30.4% đến +32.0%</b> so với Supervised trên cùng SimpleCNN. Khi hạ ngưỡng <code>τ = 0.95 → 0.80</code>, tỉ lệ ảnh không nhãn được giữ lại tăng mạnh từ <b>78.4% → 91.1%</b> trong khi độ chính xác nhãn giả chỉ giảm nhẹ (<b>85.2% → 81.3%</b>), mang lại độ chính xác tổng thể cao nhất (<b>77.95%</b>). Seed 2026 thấp hơn Seed 42/123 ~7% cho thấy khi chỉ có 25 ảnh có nhãn mỗi lớp, kết quả phụ thuộc khá nhiều vào bộ 250 ảnh khởi đầu.
-            </p>
+            <div class="flex flex-wrap gap-2.5 mt-4 text-[14px] font-semibold">
+              <span class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">FixMatch tăng +30.4% → +32.0% so với Supervised</span>
+              <span class="px-3.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800">τ: 0.95 → 0.80 · Độ phủ 78.4% → 91.1% · Chính xác nhãn giả 85.2% → 81.3%</span>
+            </div>
           </div>
         `;
       }
@@ -1471,9 +1555,11 @@
                 <tbody>${rows}</tbody>
               </table>
             </div>
-            <p class="text-[15px] text-slate-700 mt-4">
-              Các lớp phương tiện (<code>automobile 96.2%</code>, <code>ship 94.1%</code>, <code>truck 92.3%</code>) đạt độ chính xác rất cao; <b>deer</b> tăng mạnh nhất (<b>+41.0%</b>). Lớp khó nhất là <b>cat</b>: hạ ngưỡng từ <code>0.95 → 0.85</code> giúp độ phủ tăng <b>+15.4%</b> và accuracy riêng lớp mèo tăng thêm <b>+4.8%</b>.
-            </p>
+            <div class="flex flex-wrap gap-2.5 mt-4 text-[14px] font-semibold">
+              <span class="px-3.5 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800">Cao nhất: automobile 96.2% · ship 94.1% · truck 92.3%</span>
+              <span class="px-3.5 py-1.5 rounded-xl bg-blue-50 border border-blue-200 text-blue-800">Tăng mạnh nhất: deer (+41.0%)</span>
+              <span class="px-3.5 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">Khó nhất: cat (hạ τ=0.95→0.85 giúp +4.8%)</span>
+            </div>
           </div>
         `;
       }
@@ -1503,14 +1589,12 @@
 
         stage.innerHTML = `
           <div class="surface p-6">
-            <h2 class="text-xl font-bold text-slate-900 mb-1">Ma trận nhầm lẫn — FixMatch τ=0.85 (Seed 42 · 10,000 ảnh Test)</h2>
-            <p class="text-[14.5px] text-slate-600 mb-4">Mỗi hàng là 1,000 ảnh thuộc lớp thật. Ô xanh = dự đoán đúng trên đường chéo chính; ô đỏ = cặp nhầm lẫn lớn (≥ 80 ảnh).</p>
+            <h2 class="text-xl font-bold text-slate-900 mb-3">Ma trận nhầm lẫn — FixMatch τ=0.85 (Seed 42 · 10,000 ảnh Test)</h2>
             <div class="overflow-x-auto"><table class="cm-table"><thead>${head}</thead><tbody>${body}</tbody></table></div>
-            <div class="mt-5 flex flex-wrap items-center gap-2">
-              <span class="text-[14.5px] font-bold text-slate-800 mr-1">Top 5 lỗi lớn nhất:</span>
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <span class="text-[14.5px] font-bold text-slate-800 mr-1">Top 5 nhầm lẫn:</span>
               ${topList}
             </div>
-            <p class="text-[14.5px] text-slate-600 mt-2">Riêng cặp <b>cat ↔ dog</b> chiếm <b>381 ảnh sai</b> (~19% tổng lỗi toàn mô hình ở độ phân giải 32×32).</p>
           </div>
         `;
       }
@@ -1631,7 +1715,7 @@
       document.getElementById('battle-img-cap').textContent = `Ảnh gốc 32×32 (Test #${s.test_id})`;
       document.getElementById('battle-id-lbl').textContent = `CIFAR-10 TEST SAMPLE #${s.test_id}`;
       document.getElementById('battle-gt-lbl').textContent = `Nhãn thật: ${clsName(s.y_true)}`;
-      document.getElementById('battle-note').textContent = 'Cả hai mô hình dùng chung kiến trúc SimpleCNN (1.15M tham số) và cùng 250 ảnh có nhãn ban đầu (Seed 42).';
+      document.getElementById('battle-note').textContent = '';
 
       const supOk = s.sup_pred === s.y_true;
       const fmOk = s.fm_pred === s.y_true;

@@ -214,15 +214,22 @@ def _compute_real_batch(seed: int) -> dict[str, Any]:
             "ce_s": round(float(ce_strong[j].item()), 5),
         })
 
-    # Preview 12 labeled samples for Step 1 inspection
+    # Preview 8 labeled & 8 unlabeled samples for Step 1 visual trays
     labeled_preview = []
     l_preds = logits_l.argmax(dim=1).tolist()
-    for i in range(12):
+    for i in range(8):
         labeled_preview.append({
             "idx": int(l_indices[i]),
             "y": int(yl_list[i]),
             "pred": int(l_preds[i]),
-            "img": _pil_to_b64(l_weak_pils[i]),
+            "img": _pil_to_b64(l_orig_pils[i]),
+        })
+
+    unlabeled_preview = []
+    for j in range(8):
+        unlabeled_preview.append({
+            "slot": j,
+            "img": _pil_to_b64(u_orig_pils[j]),
         })
 
     return {
@@ -234,6 +241,7 @@ def _compute_real_batch(seed: int) -> dict[str, Any]:
         "loss_s": round(loss_s, 5),
         "labeled_acc": round(l_acc, 4),
         "labeled_preview": labeled_preview,
+        "unlabeled_preview": unlabeled_preview,
         "unlabeled": samples_meta,
         # Kept in server RAM for instant <1ms sample inspection
         "_raw": {

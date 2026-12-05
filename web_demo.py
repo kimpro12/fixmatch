@@ -334,6 +334,14 @@ def get_batch_thumbs(seed: int, slots: str = Query(...)):
     return out
 
 
+@app.get("/api/batch/{seed}/thumbs_all")
+def get_batch_thumbs_all(seed: int):
+    """Return all 448 32x32 PNG thumbnails in a single cached payload for true 0-fetch 60fps UI."""
+    b = _compute_real_batch(seed)
+    raw = b["_raw"]
+    return [_pil_to_b64(img) for img in raw["u_orig"]]
+
+
 @app.get("/api/results")
 def get_results():
     _init_state()

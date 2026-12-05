@@ -68,10 +68,10 @@
     .pill:hover { border-color: #64748b; color: #0f172a; }
     .pill.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
 
-    .svg-node { cursor: pointer; transition: opacity 0.2s ease, transform 0.2s ease; }
-    .svg-node.dim { opacity: 0.42; }
-    .svg-node.dim:hover { opacity: 0.85; }
-    .svg-node.active { opacity: 1; }
+    .svg-node { cursor: pointer; transition: opacity 0.18s ease, filter 0.18s ease; }
+    .svg-node.dim { opacity: 0.86; }
+    .svg-node.dim:hover { opacity: 1; }
+    .svg-node.active { opacity: 1; filter: drop-shadow(0 4px 10px rgba(37, 99, 235, 0.22)); }
 
     .code-pre {
       background: #0f172a;
@@ -305,7 +305,7 @@
         </div>
 
         <!-- 4 CLEAN HERO METRICS (NO BOX-IN-BOX SOUP!) -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 divide-y lg:divide-y-0 lg:divide-x divide-slate-200 pt-5">
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-y-4 lg:divide-x divide-slate-200 pt-5">
           <div class="pr-5 pb-3 lg:pb-0">
             <div class="text-[13px] font-semibold uppercase tracking-wider text-slate-500">Ảnh giữ lại (mask = 1)</div>
             <div id="lab-k" class="text-3xl font-extrabold mono tabular text-slate-900 mt-1">—</div>
@@ -526,6 +526,7 @@
       resSubtab: 'curves',
       resRightChartMode: 'covprec', // 'covprec' | 'lr'
       resPlaying: false,
+      resTimerId: null,
       battleMode: 'fm_win',
       battleCls: -1,
       battlePtr: 0,
@@ -612,26 +613,29 @@
 
     function buildOrUpdateHistogram(canvasId, chartKey, stats, tau) {
       const xs = Array.from({ length: BIN_COUNT }, (_, i) => +(BIN_MIN + (i + 0.5) * 0.01).toFixed(3));
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
       const existing = APP.charts[chartKey];
-      if (existing) {
+      if (existing && existing.canvas === canvas) {
         existing.data.datasets[0].data = xs.map((x, i) => ({ x, y: stats.dispDrop[i] }));
         existing.data.datasets[1].data = xs.map((x, i) => ({ x, y: stats.dispOk[i] }));
         existing.data.datasets[2].data = xs.map((x, i) => ({ x, y: stats.dispErr[i] }));
         existing.$raw = stats;
         existing.$tau = tau;
-        existing.$sqrt = APP.histScale === 'sqrt';
         existing.options.scales.y.title.text = APP.histScale === 'sqrt' ? 'Số ảnh (thang căn bậc 2)' : 'Số ảnh';
         existing.update('none');
         return;
       }
-
-      const canvas = document.getElementById(canvasId);
-      if (!canvas) return;
+      if (existing) destroyChart(chartKey);
 
       const tauPlugin = {
         id: 'exactTauLine',
+        beforeInit(chart) {
+          chart.$raw = stats;
+          chart.$tau = tau;
+        },
         afterDatasetsDraw(chart) {
-          const t = chart.$tau ?? 0.90;
+          const t = chart.$tau ?? tau;
           const { ctx, chartArea, scales } = chart;
           const xPos = scales.x.getPixelForValue(t);
           ctx.save();
@@ -643,11 +647,16 @@
           ctx.lineTo(xPos, chartArea.bottom);
           ctx.stroke();
 
-          ctx.fillStyle = '#e11d48';
+          const label = `τ = ${t.toFixed(2)}`;
           ctx.font = '700 13px JetBrains Mono, monospace';
-          const alignRight = xPos > chartArea.right - 95;
-          ctx.textAlign = alignRight ? 'right' : 'left';
-          ctx.fillText(`τ = ${t.toFixed(2)}`, xPos + (alignRight ? -7 : 7), chartArea.top + 16);
+          const tw = ctx.measureText(label).width;
+          const alignRight = xPos > chartArea.right - (tw + 20);
+          const lx = alignRight ? xPos - tw - 12 : xPos + 6;
+          ctx.fillStyle = 'rgba(255,255,255,0.92)';
+          ctx.fillRect(lx - 3, chartArea.top + 3, tw + 8, 19);
+          ctx.fillStyle = '#e11d48';
+          ctx.textAlign = 'left';
+          ctx.fillText(label, lx + 1, chartArea.top + 17);
           ctx.restore();
         }
       };
@@ -673,10 +682,13 @@
               intersect: false,
               callbacks: {
                 title: (items) => {
+                  if (!items.length) return '';
                   const i = items[0].dataIndex;
                   const lo = (BIN_MIN + i * 0.01).toFixed(2);
                   const hi = (BIN_MIN + (i + 1) * 0.01).toFixed(2);
-                  return i === 0 ? `conf < 0.41` : `conf ∈ [${lo}, ${hi})`;
+                  if (i === 0) return 'conf < 0.41';
+                  if (i === BIN_COUNT - 1) return 'conf ∈ [0.99, 1.00]';
+                  return `conf ∈ [${lo}, ${hi})`;
                 },
                 label: (item) => {
                   const raw = item.chart.$raw;
@@ -726,7 +738,7 @@
       containerEl.innerHTML = top5.map(t => {
         const pctA = (t.v * 100).toFixed(1);
         const isTrue = trueIdx !== null && t.i === trueIdx;
-        const barColA = isTrue ? '#059669' : (t.i === top5[0].i ? accentA : '#94a3b8');
+        const barColA = probsB ? accentA : (isTrue ? '#059669' : (t.i === top5[0].i ? accentA : '#94a3b8'));
         let secondRow = '';
         if (probsB) {
           const pctB = (probsB[t.i] * 100).toFixed(1);
@@ -751,9 +763,9 @@
             </div>
             <div class="flex items-center gap-2">
               ${probsB ? `<span class="text-[12.5px] text-slate-500 w-14">${labelA}</span>` : ''}
-              <div class="relative flex-1 h-3 bg-slate-100 rounded-full overflow-hidden">
+              <div class="relative flex-1 h-3 bg-slate-100 rounded-full">
                 <div class="h-full rounded-full" style="width:${pctA}%;background:${barColA}"></div>
-                ${tauLine !== null ? `<div style="position:absolute;left:${tauLine*100}%;top:0;bottom:0;width:2px;background:#e11d48;"></div>` : ''}
+                ${tauLine !== null ? `<div style="position:absolute;left:calc(${tauLine*100}% - 1px);top:-2px;bottom:-2px;width:2px;background:#e11d48;border-radius:1px;"></div>` : ''}
               </div>
               ${probsB ? `<span class="mono text-[13px] font-bold text-slate-900 w-14 text-right tabular">${pctA}%</span>` : ''}
             </div>
@@ -865,6 +877,8 @@
 
     async function renderStepStage() {
       if (!APP.batch || !APP.meta) return;
+      destroyChart('s4Hist');
+      destroyChart('step3Prob');
       const stage = document.getElementById('step-stage');
       document.getElementById('step-prev').disabled = APP.step === 1;
       document.getElementById('step-next').disabled = APP.step === 6;
@@ -885,8 +899,8 @@
         const waffle = blockHtml('#2563eb', '64 nhãn') + Array.from({ length: 7 }, (_, i) => blockHtml('#10b981', `U${i+1} (64)`)).join('');
         const thumbs = APP.batch.labeled_preview.slice(0, 8).map(item => `
           <div class="text-center">
-            <img src="${item.img}" class="w-20 h-20 pixelated rounded-xl border border-slate-200 mx-auto" />
-            <div class="text-[13px] font-semibold text-slate-700 mt-1">${APP.meta.classes[item.y]}</div>
+            <img src="${item.img}" class="w-full max-w-[84px] aspect-square pixelated rounded-xl border border-slate-200 mx-auto" />
+            <div class="text-[13px] font-semibold text-slate-700 mt-1 truncate">${APP.meta.classes[item.y]}</div>
           </div>
         `).join('');
 
@@ -897,12 +911,12 @@
               Mỗi bước cập nhật gộp <b>B = 64</b> ảnh có nhãn (lặp vòng từ kho 250 ảnh) cùng <b>μB = 7 × 64 = 448</b> ảnh không nhãn (quét trọn kho 49,750 ảnh trong <b>111 steps/epoch</b>).
             </p>
 
-            <div class="grid grid-cols-4 sm:grid-cols-8 gap-3 mt-6">${waffle}</div>
+            <div class="grid grid-cols-4 md:grid-cols-8 gap-3 mt-6">${waffle}</div>
 
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-6 pt-6 border-t border-slate-200">
               <div class="lg:col-span-7">
                 <div class="text-[14px] font-bold uppercase tracking-wider text-slate-500 mb-3">8 ảnh mẫu trong 64 ảnh có nhãn của batch hiện tại</div>
-                <div class="grid grid-cols-4 sm:grid-cols-8 gap-2.5">${thumbs}</div>
+                <div class="grid grid-cols-4 gap-3">${thumbs}</div>
               </div>
               <div class="lg:col-span-5 space-y-3">
                 <div class="text-[15px] text-slate-700 space-y-2">
@@ -1014,8 +1028,8 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
                 <div class="flex-1 min-w-0 w-full h-64 overflow-hidden"><canvas id="step3-prob-chart"></canvas></div>
               </div>
 
-              <div class="lg:col-span-5 space-y-4">
-                <div id="s3-katex" class="py-1"></div>
+              <div class="lg:col-span-5 space-y-4 min-w-0">
+                <div id="s3-katex" class="py-1 overflow-x-auto text-[14px]"></div>
                 <div class="text-[15px] text-slate-700 space-y-2.5">
                   <div><b>Tại sao bắt buộc <span class="mono">torch.no_grad()</span> (Stop-Gradient)?</b></div>
                   <div>Nếu để đạo hàm chảy ngược qua nhánh Weak, mô hình có thể "gian lận" tự đẩy mọi ảnh về <b>1 lớp duy nhất</b> (<i>representation collapse</i>) để ép <code>CE(x_s, ŷ) = 0</code> mà không học được gì.</div>
@@ -1075,7 +1089,7 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 mt-5 items-center">
               <div class="lg:col-span-8">
                 <div class="flex items-center justify-between mb-1.5">
-                  <span class="text-[14px] font-semibold text-slate-600">Kéo ngưỡng τ (độ phân giải bin = 0.01, thang căn bậc 2 để nhìn rõ vùng nhiễu):</span>
+                  <span class="text-[14px] font-semibold text-slate-600">Kéo ngưỡng τ (bin = 0.01 · thang ${APP.histScale === 'sqrt' ? 'căn bậc 2' : 'tuyến tính'}):</span>
                   <span id="s4-tau-val" class="mono text-2xl font-extrabold text-rose-600 tabular">τ = ${APP.tau.toFixed(2)}</span>
                 </div>
                 <input id="s4-tau-slider" type="range" min="0.50" max="0.99" step="0.01" value="${APP.tau}" class="w-full mb-3" />
@@ -1094,7 +1108,7 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
                   </div>
                   <div class="py-3 flex items-baseline justify-between">
                     <span class="text-[14px] font-semibold text-slate-600">Độ chính xác (Hậu kiểm)</span>
-                    <span id="s4-prec" class="text-2xl font-extrabold mono tabular text-rose-600">${(st.prec * 100).toFixed(1)}%</span>
+                    <span id="s4-prec" class="text-2xl font-extrabold mono tabular text-rose-600">${st.k > 0 ? (st.prec * 100).toFixed(1) + '%' : '—'}</span>
                   </div>
                 </div>
                 <p id="s4-noise-txt" class="text-[14.5px] text-slate-700">
@@ -1112,7 +1126,7 @@ x_uw, x_us, y_gt = <span class="fn">next</span>(unl_iter)        <span class="cm
           document.getElementById('s4-tau-val').textContent = `τ = ${APP.tau.toFixed(2)}`;
           document.getElementById('s4-k').textContent = `${nst.k} / 448`;
           document.getElementById('s4-cov').textContent = `${(nst.cov * 100).toFixed(1)}%`;
-          document.getElementById('s4-prec').textContent = `${(nst.prec * 100).toFixed(1)}%`;
+          document.getElementById('s4-prec').textContent = nst.k > 0 ? `${(nst.prec * 100).toFixed(1)}%` : '—';
           document.getElementById('s4-noise-txt').innerHTML = `Tại <b>τ = ${APP.tau.toFixed(2)}</b>: có <b>${nst.noiseCount} ảnh nhiễu sai</b> (cột đỏ bên phải vạch cắt) lọt vào nhóm giữ lại.`;
           buildOrUpdateHistogram('s4-hist', 's4Hist', nst, APP.tau);
           updateSvgMaskText();
@@ -1207,8 +1221,8 @@ logits_l, logits_us = logits_lus[:<span class="nm">64</span>], logits_lus[<span 
                 </div>
               </div>
 
-              <div class="lg:col-span-5 space-y-4">
-                <div id="s6-katex"></div>
+              <div class="lg:col-span-5 space-y-4 min-w-0">
+                <div id="s6-katex" class="overflow-x-auto text-[14px]"></div>
                 <div class="text-[15px] text-slate-700 space-y-2">
                   <div><b>Tại sao quan trọng?</b> Ở các epoch đầu khi model mới học 250 nhãn, chỉ 3–10% ảnh vượt ngưỡng. Chia cho 448 cố định giúp <code>L_u ≈ 0</code> lúc đầu (để <code>L_s</code> dẫn dắt an toàn), rồi tăng dần tự động khi model tự tin hơn.</div>
                   <div><b>Cập nhật:</b> <code>SGD(lr=0.03, momentum=0.9, wd=5e-4)</code> + <code>CosineAnnealingLR(T_max = 22,200)</code> step sau <b>mỗi batch</b>.</div>
@@ -1403,15 +1417,21 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
           updateCurvesInPlace();
         };
         document.getElementById('res-play').onclick = () => {
-          if (APP.resPlaying) { APP.resPlaying = false; return; }
+          const btn = document.getElementById('res-play');
+          if (APP.resPlaying) {
+            APP.resPlaying = false;
+            if (APP.resTimerId) { clearInterval(APP.resTimerId); APP.resTimerId = null; }
+            if (btn) btn.textContent = '▶ Phát 10→200';
+            return;
+          }
+          if (APP.resTimerId) { clearInterval(APP.resTimerId); APP.resTimerId = null; }
           APP.resPlaying = true;
           let cur = 10;
-          const btn = document.getElementById('res-play');
           btn.textContent = '⏸ Dừng';
-          const timer = setInterval(() => {
+          APP.resTimerId = setInterval(() => {
             if (!APP.resPlaying || APP.view !== 'results' || APP.resSubtab !== 'curves') {
-              clearInterval(timer);
-              if (btn) btn.textContent = '▶ Phát 1→200';
+              clearInterval(APP.resTimerId); APP.resTimerId = null;
+              if (btn) btn.textContent = '▶ Phát 10→200';
               return;
             }
             APP.resEpoch = cur;
@@ -1420,8 +1440,8 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
             updateCurvesInPlace();
             if (cur >= 200) {
               APP.resPlaying = false;
-              clearInterval(timer);
-              if (btn) btn.textContent = '▶ Phát 1→200';
+              clearInterval(APP.resTimerId); APP.resTimerId = null;
+              if (btn) btn.textContent = '▶ Phát 10→200';
             }
             cur = Math.min(200, cur + 10);
           }, 120);
@@ -1599,14 +1619,22 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
 
       const supS = sliceCurve(c.sup_250, ep);
       const fmS = sliceCurve(c.fm_t085_250, ep);
+      const supEp = supS.epoch[supS.epoch.length - 1];
       const vS = supS.test_acc[supS.test_acc.length - 1];
       const vF = fmS.test_acc[fmS.test_acc.length - 1];
-      document.getElementById('res-acc-cap').innerHTML = `Tại <b>Epoch ${ep}</b>: Supervised = <b>${vS.toFixed(1)}%</b> · FixMatch τ=0.85 = <b>${vF.toFixed(1)}%</b> (<span class="text-emerald-700 font-bold">+${(vF - vS).toFixed(1)}%</span>).`;
+      const supTag = supEp < ep ? ` (dừng sớm Ep ${supEp})` : '';
+      document.getElementById('res-acc-cap').innerHTML = `Tại <b>Epoch ${ep}</b>: Supervised${supTag} = <b>${vS.toFixed(1)}%</b> · FixMatch τ=0.85 = <b>${vF.toFixed(1)}%</b> (<span class="text-emerald-700 font-bold">+${(vF - vS).toFixed(1)}%</span>).`;
 
       // Right chart: clean 4-line max (τ=0.95 vs τ=0.85) OR Cosine LR + Loss
       if (APP.resRightChartMode === 'covprec') {
         document.getElementById('res-right-title').textContent = 'Độ phủ (nét liền) vs Độ chính xác nhãn giả (nét đứt)';
-        document.getElementById('res-right-cap').innerHTML = 'Hạ ngưỡng từ <b>0.95 → 0.85</b> tăng độ phủ rõ rệt (<b>78.5% → 88.7%</b>) trong khi PL Precision vẫn giữ vững ở mức cao (~85–88%).';
+        const s95 = sliceCurve(c.fm_t095_250, ep);
+        const s85 = sliceCurve(c.fm_t085_250, ep);
+        const c95 = s95.pl_cov[s95.pl_cov.length - 1];
+        const c85 = s85.pl_cov[s85.pl_cov.length - 1];
+        const p95 = s95.pl_prec[s95.pl_prec.length - 1];
+        const p85 = s85.pl_prec[s85.pl_prec.length - 1];
+        document.getElementById('res-right-cap').innerHTML = `Tại <b>Epoch ${ep}</b>: hạ τ từ 0.95 → 0.85 tăng độ phủ (<b>${c95.toFixed(1)}% → ${c85.toFixed(1)}%</b>) trong khi PL Precision đạt <b>${p95.toFixed(1)}% → ${p85.toFixed(1)}%</b>.`;
         const rSets = [];
         for (const [k, nm, col] of [['fm_t095_250', 'τ=0.95', '#2563eb'], ['fm_t085_250', 'τ=0.85', '#059669']]) {
           const sl = sliceCurve(c[k], ep);
@@ -1674,9 +1702,12 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
         document.getElementById('battle-counter').textContent = '0 mẫu';
         return;
       }
+      APP.battlePtr = data.ptr;
       document.getElementById('battle-counter').textContent = `${data.ptr + 1} / ${data.count}`;
       const s = data.sample;
-      document.getElementById('battle-img').src = s.img;
+      const bImg = document.getElementById('battle-img');
+      bImg.classList.add('pixelated');
+      bImg.src = s.img;
       document.getElementById('battle-img-cap').textContent = `Ảnh gốc 32×32 (Test #${s.test_id})`;
       document.getElementById('battle-id-lbl').textContent = `CIFAR-10 TEST SAMPLE #${s.test_id}`;
       document.getElementById('battle-gt-lbl').textContent = `Nhãn thật: ${clsName(s.y_true)}`;
@@ -1694,7 +1725,7 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
       fb.className = `text-[14px] font-bold px-3.5 py-1 rounded-full ${fmOk ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
       fb.textContent = fmOk ? 'ĐÚNG' : 'SAI';
       document.getElementById('battle-fm-pred').textContent = `${clsName(s.fm_pred)} — ${(Math.max(...s.fm_probs)*100).toFixed(1)}%`;
-      renderHtmlProbBars(document.getElementById('battle-fm-bars'), s.fm_probs, { trueIdx: s.y_true, accentA: '#2563eb' });
+      renderHtmlProbBars(document.getElementById('battle-fm-bars'), s.fm_probs, { trueIdx: s.y_true, accentA: fmOk ? '#059669' : '#e11d48' });
     }
 
     async function handleUpload(file) {
@@ -1706,7 +1737,9 @@ optimizer.<span class="fn">step</span>(); scheduler.<span class="fn">step</span>
         return;
       }
       const res = await resp.json();
-      document.getElementById('battle-img').src = res.crop_img;
+      const bImg = document.getElementById('battle-img');
+      bImg.classList.remove('pixelated');
+      bImg.src = res.crop_img;
       document.getElementById('battle-img-cap').textContent = 'Ảnh tải lên (center-crop vuông)';
       document.getElementById('battle-img32').src = res.input32_img;
       document.getElementById('battle-img32-wrap').classList.remove('hidden');

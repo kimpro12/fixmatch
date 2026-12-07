@@ -174,9 +174,9 @@
           </div>
         </div>
 
-        <!-- ARCHITECTURALLY ACCURATE 2-BRANCH SVG (CLEAN SINGLE-PASS, ZERO DUPLICATE TEXT) -->
+        <!-- ARCHITECTURALLY ACCURATE 2-BRANCH SVG (SPLIT WEAK / STRONG + BOTH SIMPLECNN PASSES) -->
         <div class="overflow-x-auto">
-          <svg id="pipeline-svg" viewBox="0 0 1200 206" width="100%" style="min-width:940px;max-height:208px;">
+          <svg id="pipeline-svg" viewBox="0 0 1320 226" width="100%" style="min-width:1020px;max-height:226px;">
             <defs>
               <marker id="ar-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
                 <path d="M 0 1 L 10 5 L 0 9 z" fill="#2563eb"/>
@@ -192,73 +192,93 @@
               </marker>
             </defs>
 
-            <!-- UPPER BRANCH: 64 labeled images go straight to SimpleCNN -->
-            <path d="M 192 48 L 832 48 L 832 72" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ar-blue)"/>
-            <text x="512" y="34" text-anchor="middle" font-size="13.5" font-weight="600" fill="#2563eb">64 ảnh có nhãn (biến đổi nhẹ)</text>
+            <!-- UPPER BRANCH: 64 labeled images go straight to SimpleCNN (Pass 2) -->
+            <path d="M 184 44 L 948 44 L 948 70" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#ar-blue)"/>
+            <text x="566" y="30" text-anchor="middle" font-size="13.5" font-weight="600" fill="#2563eb">64 ảnh có nhãn (biến đổi nhẹ)</text>
 
-            <!-- LOWER BRANCH: 448 unlabeled -> Weak/Strong -> Guess & Filter -> SimpleCNN -->
-            <line x1="192" y1="140" x2="232" y2="140" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
-            <path d="M 404 116 L 444 106" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
-            <line x1="590" y1="106" x2="626" y2="106" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
-            <path d="M 404 170 L 858 170 L 858 152" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
-            <text x="640" y="194" text-anchor="middle" font-size="13.5" font-weight="600" fill="#059669">448 ảnh không nhãn (biến đổi mạnh)</text>
+            <!-- FORK FROM 448 UNLABELED TO WEAK & STRONG BOXES -->
+            <path d="M 184 148 C 200 148, 200 106, 214 106" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
+            <path d="M 184 148 C 200 148, 200 182, 214 182" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
+
+            <!-- STRAIGHT WEAK ROW: Weak -> SimpleCNN (Pass 1) -> Pseudo-label -> Filter -->
+            <line x1="368" y1="106" x2="398" y2="106" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
+            <line x1="532" y1="106" x2="558" y2="106" stroke="#475569" stroke-width="2" marker-end="url(#ar-sl)"/>
+            <line x1="690" y1="106" x2="716" y2="106" stroke="#059669" stroke-width="2" marker-end="url(#ar-em)"/>
+
+            <!-- STRAIGHT STRONG ROW: Strong -> SimpleCNN (Pass 2) -->
+            <path d="M 368 182 L 964 182 L 964 150" fill="none" stroke="#059669" stroke-width="2.2" marker-end="url(#ar-em)"/>
+            <text x="666" y="206" text-anchor="middle" font-size="13.5" font-weight="600" fill="#059669">448 ảnh bản mạnh đi vào SimpleCNN cùng 64 ảnh có nhãn</text>
 
             <!-- Mask -> Loss (dashed rose) & CNN -> Loss -->
-            <path d="M 768 106 L 777 106 L 777 58 L 964 58" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#ar-rose)"/>
-            <line x1="930" y1="112" x2="964" y2="112" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-sl)"/>
+            <path d="M 852 106 L 866 106 L 866 56 L 1078 56" fill="none" stroke="#e11d48" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#ar-rose)"/>
+            <line x1="1032" y1="110" x2="1078" y2="110" stroke="#475569" stroke-width="2.2" marker-end="url(#ar-sl)"/>
 
             <!-- NODE 1: Batch 64 + 448 -->
             <g class="svg-node active" data-stage="1" onclick="setStep(1)">
-              <rect x="8" y="16" width="184" height="164" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
-              <text x="100" y="42" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">① Lấy 1 Batch</text>
-              <rect x="20" y="54" width="160" height="44" rx="8" fill="#eff6ff"/>
-              <text x="100" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">64 ảnh có nhãn</text>
-              <text x="100" y="91" text-anchor="middle" font-size="12" fill="#475569">lấy từ 250 ảnh</text>
-              <rect x="20" y="108" width="160" height="58" rx="8" fill="#ecfdf5"/>
-              <text x="100" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">7 × 64 = 448</text>
-              <text x="100" y="148" text-anchor="middle" font-size="12" fill="#475569">ảnh không nhãn</text>
+              <rect x="8" y="16" width="176" height="192" rx="12" fill="#ffffff" stroke="#2563eb" stroke-width="2.2"/>
+              <text x="96" y="42" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">① Lấy 1 Batch</text>
+              <rect x="18" y="54" width="156" height="50" rx="8" fill="#eff6ff"/>
+              <text x="96" y="76" text-anchor="middle" font-size="13" font-weight="700" fill="#1d4ed8">64 ảnh có nhãn</text>
+              <text x="96" y="94" text-anchor="middle" font-size="12" fill="#475569">lấy từ 250 ảnh</text>
+              <rect x="18" y="114" width="156" height="80" rx="8" fill="#ecfdf5"/>
+              <text x="96" y="148" text-anchor="middle" font-size="13.5" font-weight="700" fill="#047857">7 × 64 = 448</text>
+              <text x="96" y="168" text-anchor="middle" font-size="12.5" fill="#475569">ảnh không nhãn</text>
             </g>
 
-            <!-- NODE 2: Biến đổi ảnh -->
+            <!-- NODE 2A: Biến đổi nhẹ (Weak) -->
             <g class="svg-node dim" data-stage="2" onclick="setStep(2)">
-              <rect x="236" y="94" width="168" height="86" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
-              <text x="320" y="120" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">② Biến đổi ảnh</text>
-              <text x="320" y="143" text-anchor="middle" font-size="13" fill="#047857">Bản nhẹ (448 ảnh)</text>
-              <text x="320" y="163" text-anchor="middle" font-size="13" fill="#0f172a">Bản mạnh (448 ảnh)</text>
+              <rect x="218" y="76" width="150" height="60" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2"/>
+              <text x="293" y="102" text-anchor="middle" font-size="13.5" font-weight="800" fill="#047857">② Bản nhẹ</text>
+              <text x="293" y="122" text-anchor="middle" font-size="12" fill="#475569">448 ảnh (Weak)</text>
+            </g>
+
+            <!-- NODE 2B: Biến đổi mạnh (Strong) -->
+            <g class="svg-node dim" data-stage="2" onclick="setStep(2)">
+              <rect x="218" y="152" width="150" height="60" rx="12" fill="#f0fdf4" stroke="#059669" stroke-width="2"/>
+              <text x="293" y="178" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">② Bản mạnh</text>
+              <text x="293" y="198" text-anchor="middle" font-size="12" fill="#475569">448 ảnh (Strong)</text>
+            </g>
+
+            <!-- PASS 1: SimpleCNN (shared weights, inference only for 448 weak images) -->
+            <g class="svg-node dim" data-stage="3" onclick="setStep(3)">
+              <rect x="402" y="70" width="130" height="72" rx="12" fill="#1e293b" stroke="#60a5fa" stroke-width="1.8" stroke-dasharray="4 3"/>
+              <text x="467" y="95" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">SimpleCNN</text>
+              <text x="467" y="114" text-anchor="middle" font-size="12.5" font-weight="600" fill="#93c5fd">448 bản nhẹ</text>
+              <text x="467" y="131" text-anchor="middle" font-size="11.5" fill="#cbd5e1">(chỉ dự đoán)</text>
             </g>
 
             <!-- NODE 3: Đoán nhãn giả -->
             <g class="svg-node dim" data-stage="3" onclick="setStep(3)">
-              <rect x="448" y="70" width="142" height="72" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
-              <text x="519" y="96" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">③ Nhãn giả</text>
-              <text x="519" y="116" text-anchor="middle" font-size="12.5" fill="#475569">Đoán trên bản nhẹ</text>
-              <text x="519" y="133" text-anchor="middle" font-size="12" fill="#2563eb">lấy ŷ &amp; độ tự tin</text>
+              <rect x="562" y="70" width="128" height="72" rx="12" fill="#ffffff" stroke="#0f172a" stroke-width="2"/>
+              <text x="626" y="95" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">③ Nhãn giả</text>
+              <text x="626" y="114" text-anchor="middle" font-size="12.5" font-weight="600" fill="#2563eb">lấy ŷ &amp; độ tự tin</text>
+              <text x="626" y="131" text-anchor="middle" font-size="12" fill="#475569">argmax / max</text>
             </g>
 
             <!-- NODE 4: Lọc ngưỡng τ -->
             <g class="svg-node dim" data-stage="4" onclick="setStep(4)">
-              <rect x="630" y="70" width="138" height="72" rx="12" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
-              <text x="699" y="96" text-anchor="middle" font-size="13.5" font-weight="800" fill="#be123c">④ Lọc ngưỡng τ</text>
-              <text x="699" y="116" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">độ tự tin ≥ τ</text>
-              <text id="svg-mask-txt" x="699" y="133" text-anchor="middle" font-size="12" fill="#475569">k / 448 giữ</text>
+              <rect x="720" y="70" width="132" height="72" rx="12" fill="#ffffff" stroke="#e11d48" stroke-width="2"/>
+              <text x="786" y="95" text-anchor="middle" font-size="13.5" font-weight="800" fill="#be123c">④ Lọc ngưỡng τ</text>
+              <text x="786" y="114" text-anchor="middle" font-size="12.5" font-weight="700" fill="#0f172a">độ tự tin ≥ τ</text>
+              <text id="svg-mask-txt" x="786" y="131" text-anchor="middle" font-size="12" fill="#475569">k / 448 giữ</text>
             </g>
 
-            <!-- NODE 5: SimpleCNN -->
+            <!-- NODE 5: SimpleCNN (Pass 2: 512 images, weight update) -->
             <g class="svg-node dim" data-stage="5" onclick="setStep(5)">
-              <rect x="786" y="74" width="144" height="76" rx="12" fill="#0f172a"/>
-              <text x="858" y="101" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">⑤ SimpleCNN</text>
-              <text x="858" y="121" text-anchor="middle" font-size="12.5" font-weight="600" fill="#93c5fd">512 ảnh (64 + 448)</text>
-              <text x="858" y="139" text-anchor="middle" font-size="12" fill="#cbd5e1">3 khối Conv → 10 lớp</text>
+              <rect x="886" y="72" width="146" height="76" rx="12" fill="#0f172a"/>
+              <text x="959" y="99" text-anchor="middle" font-size="13.5" font-weight="800" fill="#ffffff">⑤ SimpleCNN</text>
+              <text x="959" y="119" text-anchor="middle" font-size="12.5" font-weight="600" fill="#93c5fd">512 ảnh (64 + 448)</text>
+              <text x="959" y="137" text-anchor="middle" font-size="12" fill="#cbd5e1">3 khối Conv → 10 lớp</text>
             </g>
 
             <!-- NODE 6: Tính Loss & Cập nhật -->
             <g class="svg-node dim" data-stage="6" onclick="setStep(6)">
-              <rect x="968" y="24" width="222" height="154" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2.2"/>
-              <text x="1079" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">⑥ Tính Loss &amp; Học</text>
-              <text x="1079" y="80" text-anchor="middle" font-size="13" fill="#1d4ed8">L_s : sai số 64 ảnh có nhãn</text>
-              <text x="1079" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">L_u : sai số ảnh giữ lại</text>
-              <text x="1079" y="130" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Tổng L = L_s + L_u</text>
-              <text x="1079" y="156" text-anchor="middle" font-size="12" fill="#475569">Cập nhật trọng số CNN</text>
+              <rect x="1082" y="24" width="230" height="176" rx="12" fill="#ffffff" stroke="#059669" stroke-width="2.2"/>
+              <text x="1197" y="56" text-anchor="middle" font-size="14" font-weight="800" fill="#0f172a">⑥ Tính Loss &amp; Học</text>
+              <text x="1197" y="86" text-anchor="middle" font-size="13" fill="#1d4ed8">L_s : sai số 64 ảnh có nhãn</text>
+              <text x="1197" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="#047857">L_u : sai số ảnh giữ lại</text>
+              <text x="1197" y="140" text-anchor="middle" font-size="13.5" font-weight="800" fill="#0f172a">Tổng L = L_s + L_u</text>
+              <text x="1197" y="170" text-anchor="middle" font-size="12" fill="#475569">Cập nhật toàn bộ CNN</text>
             </g>
           </svg>
         </div>
